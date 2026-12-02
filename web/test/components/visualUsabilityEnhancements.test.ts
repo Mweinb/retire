@@ -424,4 +424,29 @@ describe('Part 6: Household Identity Badges & Accents in Demographics & Account 
 
     expect(container.querySelector('.badge-person')).toBeNull();
   });
+
+  it('applies tax bucket accents for separated pretax_ira and roth_ira account types', () => {
+    const plan: Plan = { ...getDefaultData(), is_married: false };
+    const people = personLabels(plan);
+
+    const { container: tradContainer } = render(AccountCard, {
+      account: { id: 'ti', name: 'Trad IRA', type: 'pretax_ira', owner: 'user', balance: 40000 },
+      people,
+      priorNames: [],
+      onDelete: vi.fn(),
+      onShowAssumptions: vi.fn(),
+    });
+    expect(tradContainer.querySelector('.account-card-pretax.account-card-pretax_ira')).not.toBeNull();
+    expect(tradContainer.querySelector('.badge-tax-pretax')?.textContent).toContain('Tax-Deferred');
+
+    const { container: rothContainer } = render(AccountCard, {
+      account: { id: 'ri', name: 'Roth IRA', type: 'roth_ira', owner: 'user', balance: 30000 },
+      people,
+      priorNames: [],
+      onDelete: vi.fn(),
+      onShowAssumptions: vi.fn(),
+    });
+    expect(rothContainer.querySelector('.account-card-roth.account-card-roth_ira')).not.toBeNull();
+    expect(rothContainer.querySelector('.badge-tax-roth')?.textContent).toContain('Tax-Free Growth');
+  });
 });

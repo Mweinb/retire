@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACCOUNT_TYPE_OPTIONS,
-  applyMarriageToAccounts, cardAccount, commitAccounts, duplicateAccountNames, newAccount, personLabels,
-  setAccountOwner, uniqueDefaultName, volatilityChoice, yearAtAge,
+  applyMarriageToAccounts, cardAccount, commitAccounts, duplicateAccountNames,
+  isPretaxType, isRothType, newAccount, personLabels,
+  setAccountOwner, supportsEmployerContrib, uniqueDefaultName, volatilityChoice, yearAtAge,
 } from '../../src/lib/plan/accountCard';
 import { getDefaultData } from '../../src/lib/plan/defaults';
 import type { Account, Plan } from '../../src/lib/plan/types';
@@ -46,11 +47,12 @@ describe('card defaults', () => {
   });
 
   it('fills a new account', () => {
-    const p = plan({ accounts: [{ name: 'Traditional 401(k) / IRA' }] });
+    const p = plan({ accounts: [{ name: '401(k) / 403(b) / SIMPLE IRA' }] });
     expect(newAccount(p, ids())).toEqual({
-      id: 'acc_pretax_1', name: 'Traditional 401(k) / IRA 2', type: 'pretax', owner: 'user',
+      id: 'acc_pretax_1', name: '401(k) / 403(b) / SIMPLE IRA 2', type: 'pretax', owner: 'user',
       balance: 0, contrib_amount: 0, contrib_freq: 'annual', contrib_start_age: 55,
       contrib_end_age_type: 'retirement', contrib_end_age_specified: 62, contrib_adjust_inflation: true,
+      employer_contrib_amount: 0, employer_contrib_freq: 'annual', employer_contrib_is_roth: false,
       return_mean: 6.0, return_std: 10.0, hsa_for_medical: true, dividend_yield: 2.0, qualified_dividend_pct: 85.0,
       interest_yield: 0.0, capital_gains_dist_rate: 0.5, cost_basis_ratio: 70.0, is_community_property: false,
     });
@@ -139,14 +141,55 @@ describe('commitAccounts (parse_account_rows)', () => {
     commitAccounts(p, ids());
     expect(p.accounts![0]).toMatchObject({ owner: 'spouse', contrib_start_age: 50, contrib_end_age_type: 'spouse_retirement' });
   });
+
+  it('clears employer contributions and Roth match flag on ineligible account types', () => {
+    const p = plan({
+      accounts: [
+        { id: '1', name: 'Trad IRA', type: 'pretax_ira', employer_contrib_amount: 5000, employer_contrib_freq: 'monthly', employer_contrib_is_roth: true },
+        { id: '2', name: 'Roth IRA', type: 'roth_ira', employer_contrib_amount: 4000, employer_contrib_is_roth: true },
+        { id: '3', name: 'Taxable', type: 'taxable', employer_contrib_amount: 2000, employer_contrib_is_roth: true },
+        { id: '4', name: 'Inh', type: 'inherited_pretax', employer_contrib_amount: 1000, employer_contrib_is_roth: true },
+        { id: '5', name: '401k', type: 'pretax', employer_contrib_amount: 3000, employer_contrib_freq: 'monthly', employer_contrib_is_roth: true },
+        { id: '6', name: 'Roth 401k', type: 'roth', employer_contrib_amount: 2500, employer_contrib_freq: 'annual', employer_contrib_is_roth: true },
+        { id: '7', name: 'HSA', type: 'hsa', employer_contrib_amount: 1000, employer_contrib_freq: 'one-time', employer_contrib_is_roth: true },
+      ],
+    });
+    commitAccounts(p, ids());
+    const byId = Object.fromEntries(p.accounts!.map((a) => [a.id, a]));
+    expect(byId['1'].employer_contrib_amount).toBe(0);
+    expect(byId['1'].employer_contrib_is_roth).toBe(false);
+    expect(byId['2'].employer_contrib_amount).toBe(0);
+    expect(byId['2'].employer_contrib_is_roth).toBe(false);
+    expect(byId['3'].employer_contrib_amount).toBe(0);
+    expect(byId['3'].employer_contrib_is_roth).toBe(false);
+    expect(byId['4'].employer_contrib_amount).toBe(0);
+    expect(byId['4'].employer_contrib_is_roth).toBe(false);
+    expect(byId['5']).toMatchObject({ employer_contrib_amount: 3000, employer_contrib_freq: 'monthly', employer_contrib_is_roth: false });
+    expect(byId['6']).toMatchObject({ employer_contrib_amount: 2500, employer_contrib_freq: 'annual', employer_contrib_is_roth: true });
+    expect(byId['7']).toMatchObject({ employer_contrib_amount: 1000, employer_contrib_freq: 'one-time', employer_contrib_is_roth: false });
+  });
 });
 
-describe('ACCOUNT_TYPE_OPTIONS', () => {
-  it('has expected dropdown labels for roth and inherited roth', () => {
-    const rothOpt = ACCOUNT_TYPE_OPTIONS.find((o) => o.value === 'roth');
-    const inhRothOpt = ACCOUNT_TYPE_OPTIONS.find((o) => o.value === 'inherited_roth');
-    expect(rothOpt?.label).toBe('Roth (Roth IRA / Roth 401k / Roth 403b)');
-    expect(inhRothOpt?.label).toBe('Inherited Roth (Roth IRA / Roth 401k / Roth 403b)');
+describe('ACCOUNT_TYPE_OPTIONS and predicates', () => {
+  it('has expected dropdown labels and separated IRAs', () => {
+    const map = Object.fromEntries(ACCOUNT_TYPE_OPTIONS.map((o) => [o.value, o.label]));
+    expect(map.pretax).toBe('Pre-Tax (401k / 403b / SIMPLE IRA)');
+    expect(map.pretax_ira).toBe('Pre-Tax (Traditional) IRA');
+    expect(map.roth).toBe('Roth (Roth 401k / Roth 403b / Roth SIMPLE IRA)');
+    expect(map.roth_ira).toBe('Roth IRA');
+    expect(map.taxable).toBe('Taxable (Brokerage / Savings)');
+    expect(map.hsa).toBe('Health Savings Account (HSA)');
+    expect(map.inherited_pretax).toBe('Inherited Pre-Tax (Traditional / 401k / 403b / SIMPLE IRA)');
+    expect(map.inherited_roth).toBe('Inherited Roth (Roth IRA / Roth 401k / Roth 403b / Roth SIMPLE IRA)');
+  });
+
+  it('classifies tax buckets and employer contribution eligibility', () => {
+    expect(['pretax', 'pretax_ira'].every(isPretaxType)).toBe(true);
+    expect(['roth', 'roth_ira', 'hsa'].some(isPretaxType)).toBe(false);
+    expect(['roth', 'roth_ira'].every(isRothType)).toBe(true);
+    expect(['pretax', 'pretax_ira', 'hsa'].some(isRothType)).toBe(false);
+    expect(['pretax', 'roth', 'hsa'].every(supportsEmployerContrib)).toBe(true);
+    expect(['pretax_ira', 'roth_ira', 'taxable', 'inherited_pretax', 'inherited_roth'].some(supportsEmployerContrib)).toBe(false);
   });
 });
 

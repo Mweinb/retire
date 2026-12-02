@@ -53,4 +53,18 @@ describe('validator cases', () => {
     const plan = { ...getDefaultData(), simulation_type: 'guyton_klinger', essential_spending: -100 };
     expect(planErrors(plan)).toContain('Annual Non-Discretionary Living Expenses must be a valid non-negative number.');
   });
+
+  it('rejects negative Future Employer Contributions', () => {
+    const base = {
+      id: '1', name: 'Workplace 401k', type: 'pretax', owner: 'user', balance: 10000,
+      contrib_amount: 1000, contrib_freq: 'annual',
+      employer_contrib_amount: 0, employer_contrib_freq: 'annual',
+      contrib_start_age: 40, contrib_end_age_type: 'retirement', contrib_end_age_specified: 65,
+      contrib_adjust_inflation: true, return_mean: 6.0, return_std: 10.0, hsa_for_medical: true,
+    };
+    expect(validateAccounts([base], 35, 90, false, 35, 90)).toEqual([]);
+    const errs = validateAccounts([{ ...base, employer_contrib_amount: -500 }], 35, 90, false, 35, 90);
+    expect(errs).toHaveLength(1);
+    expect(errs[0].toLowerCase()).toContain('negative');
+  });
 });

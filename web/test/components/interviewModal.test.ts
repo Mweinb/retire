@@ -248,21 +248,21 @@ describe('Single vs Married Phrasing in Guided Walkthrough', () => {
     // Stage 2 Workplace Accounts (Q2.1)
     wizard.goTo('accounts_workplace');
     const r2 = render(Stage2Accounts, { wizard, plan: singlePlan });
-    expect(r2.container.textContent).toContain('Do you have retirement savings through work (like a 401(k), 403(b), or TSP)?');
+    expect(r2.container.textContent).toContain('Do you have retirement savings through work (like a 401(k), 403(b), TSP, or SIMPLE IRA)?');
     expect(r2.container.textContent).not.toContain('Do you or your spouse have retirement savings through work');
     cleanup();
 
     // Stage 2 IRAs (Q2.2)
     wizard.goTo('accounts_ira');
     const r3 = render(Stage2Accounts, { wizard, plan: singlePlan });
-    expect(r3.container.textContent).toContain('Do you have an Individual Retirement Account (Traditional IRA or Roth IRA)?');
+    expect(r3.container.textContent).toContain('Do you have an Individual Retirement Account (Pre-Tax (Traditional) IRA or Roth IRA)?');
     expect(r3.container.textContent).not.toContain('Do you or your spouse have an Individual Retirement Account');
     cleanup();
 
     // Stage 2 Inherited IRAs (Q2.5)
     wizard.goTo('accounts_inherited');
     const r4 = render(Stage2Accounts, { wizard, plan: singlePlan });
-    expect(r4.container.textContent).toContain('Have you inherited an IRA or 401(k) from someone who passed away?');
+    expect(r4.container.textContent).toContain('Have you inherited an IRA, 401(k), 403(b), or SIMPLE IRA from someone who passed away?');
     expect(r4.container.textContent).not.toContain('Have you or your spouse inherited an IRA');
     cleanup();
 
@@ -2027,6 +2027,93 @@ describe('Stage 5 Guided Walkthrough Fixes (Emergency Fund & Savings Goals)', ()
     expect(popover?.textContent).toContain(
       'Most U.S. states exempt Social Security benefits from state income taxes. Keep this checked if your state does not tax Social Security.'
     );
+    cleanup();
+  });
+
+  it('separates workplace SIMPLE IRA from IRAs and manages employer contributions in Stage 2', async () => {
+    const wizard = new InterviewState();
+    const plan: Plan = {
+      user_name: 'Pat',
+      user_age: 42,
+      user_retirement_age: 65,
+      user_age_death: 90,
+      is_married: false,
+      accounts: [
+        { id: 'w1', name: 'Company SIMPLE IRA', type: 'pretax', owner: 'user', balance: 25000, contrib_amount: 4000, employer_contrib_amount: 1500, employer_contrib_freq: 'annual' },
+        { id: 'i1', name: 'Brokerage Traditional IRA', type: 'pretax_ira', owner: 'user', balance: 30000, contrib_amount: 6000 },
+        { id: 'h1', name: 'Work HSA', type: 'hsa', owner: 'user', balance: 5000, contrib_amount: 1000, employer_contrib_amount: 500, employer_contrib_freq: 'annual' },
+      ],
+    };
+
+    // Workplace step keeps SIMPLE IRA and excludes Traditional IRA
+    wizard.goTo('accounts_workplace');
+    const rWork = render(Stage2Accounts, { wizard, plan });
+    expect(rWork.container.textContent).toContain('Company SIMPLE IRA');
+    expect(rWork.container.textContent).not.toContain('Brokerage Traditional IRA');
+    expect(rWork.container.textContent).toContain('Employee: 4,000/yr + Employer: 1,500/yr');
+
+    // Open drawer for a new workplace account -> switch to Roth -> verify SECURE 2.0 toggle and employer fields
+    const addWorkBtn = Array.from(rWork.container.querySelectorAll('button')).find((b) => b.textContent?.includes('Add a Workplace Account'));
+    await fireEvent.click(addWorkBtn!);
+    flushSync();
+
+    const typeSel = rWork.container.querySelector('#int_acc_type') as HTMLSelectElement;
+    expect(typeSel).not.toBeNull();
+    expect(Array.from(typeSel.options).map((o) => o.textContent?.trim())).toEqual([
+      'Pre-Tax (401k / 403b / SIMPLE IRA — Taxed on withdrawal)',
+      'Roth (Roth 401k / Roth 403b / Roth SIMPLE IRA — Tax-free growth & withdrawals)',
+    ]);
+    await fireEvent.change(typeSel, { target: { value: 'roth' } });
+    flushSync();
+
+    expect(rWork.container.textContent).toContain('Future Employee Contributions ($)');
+    expect(rWork.container.textContent).toContain('Future Employer Contributions ($)');
+    const rothMatchToggle = rWork.container.querySelector('#int_acc_employer_is_roth') as HTMLInputElement;
+    expect(rothMatchToggle).not.toBeNull();
+    expect(rothMatchToggle.checked).toBe(false);
+    await fireEvent.click(rothMatchToggle);
+
+    // Employer-only contribution shows schedule and saves on Save Account
+    const erInput = rWork.container.querySelector('#int_acc_employer_contrib') as HTMLInputElement;
+    await fireEvent.input(erInput, { target: { value: '3500' } });
+    await fireEvent.blur(erInput);
+    flushSync();
+    expect(rWork.container.querySelector('#int_acc_start')).not.toBeNull();
+    const saveBtn = Array.from(rWork.container.querySelectorAll('button')).find((b) => b.textContent?.includes('Save Account'));
+    await fireEvent.click(saveBtn!);
+    flushSync();
+
+    const addedWork = plan.accounts!.find((a) => a.type === 'roth');
+    expect(addedWork).toMatchObject({ employer_contrib_amount: 3500, employer_contrib_freq: 'annual', employer_contrib_is_roth: true });
+    cleanup();
+
+    // IRA step shows pretax_ira / roth_ira without employer fields
+    wizard.goTo('accounts_ira');
+    const rIra = render(Stage2Accounts, { wizard, plan });
+    expect(rIra.container.textContent).toContain('Brokerage Traditional IRA');
+    expect(rIra.container.textContent).not.toContain('Company SIMPLE IRA');
+    const addIraBtn = Array.from(rIra.container.querySelectorAll('button')).find((b) => b.textContent?.includes('Add an IRA'));
+    await fireEvent.click(addIraBtn!);
+    flushSync();
+
+    const iraTypeSel = rIra.container.querySelector('#int_acc_type') as HTMLSelectElement;
+    expect(Array.from(iraTypeSel.options).map((o) => [o.value, o.textContent?.trim()])).toEqual([
+      ['pretax_ira', 'Pre-Tax (Traditional) IRA (Taxed on withdrawal)'],
+      ['roth_ira', 'Roth IRA (Tax-free growth & withdrawals)'],
+    ]);
+    expect(rIra.container.querySelector('#int_acc_employer_contrib')).toBeNull();
+    expect(rIra.container.querySelector('#int_acc_employer_is_roth')).toBeNull();
+    cleanup();
+
+    // HSA step shows employer contributions without Roth toggle
+    wizard.goTo('accounts_hsa');
+    const rHsa = render(Stage2Accounts, { wizard, plan });
+    expect(rHsa.container.textContent).toContain('Employee: 1,000/yr + Employer: 500/yr');
+    const editHsaBtn = Array.from(rHsa.container.querySelectorAll('button')).find((b) => b.getAttribute('aria-label') === 'Edit Work HSA');
+    await fireEvent.click(editHsaBtn!);
+    flushSync();
+    expect(rHsa.container.querySelector('#int_acc_employer_contrib')).not.toBeNull();
+    expect(rHsa.container.querySelector('#int_acc_employer_is_roth')).toBeNull();
     cleanup();
   });
 });

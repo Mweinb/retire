@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatMoney, formatPercent } from '../../src/lib/app/format';
 import { UiPrefs } from '../../src/lib/app/ui.svelte';
 import { cardAccount, personLabels, volatilityChoice } from '../../src/lib/plan/accountCard';
+import { prepareEnterPlan } from '../../src/lib/plan/commit';
 import { memoryStorage, PlanStore } from '../../src/lib/plan/store.svelte';
 import type { Account, Plan } from '../../src/lib/plan/types';
 import { fixtureIndex, loadPlanFixture } from '../fixtures';
@@ -80,8 +81,8 @@ describe('Accounts tab editing', () => {
     await fireEvent.click(document.getElementById('btnAddAccount')!);
     expect(cards().length).toBe(n + 2);
     const [a, b] = store.plan.accounts!.slice(n);
-    expect(a.name).toBe('Traditional 401(k) / IRA');
-    expect(b.name).toBe('Traditional 401(k) / IRA 2');
+    expect(a.name).toBe('401(k) / 403(b) / SIMPLE IRA');
+    expect(b.name).toBe('401(k) / 403(b) / SIMPLE IRA 2');
 
     const card = cards()[n];
     await type(card.querySelectorAll<HTMLInputElement>('.currency-input')[0], '$125,000');
@@ -90,7 +91,7 @@ describe('Accounts tab editing', () => {
 
     await fireEvent.click(q(cards()[n], '.btnDeleteAccount'));
     expect(cards().length).toBe(n + 1);
-    expect(store.plan.accounts![n].name).toBe('Traditional 401(k) / IRA 2');
+    expect(store.plan.accounts![n].name).toBe('401(k) / 403(b) / SIMPLE IRA 2');
     stop();
   });
 
@@ -195,10 +196,10 @@ describe('Accounts tab editing', () => {
     await fireEvent.click(document.getElementById('btnAddAccount')!);
     const [x, y] = cards().slice(-2);
     expect(document.getElementById('accountsDuplicateNotice')).toBeNull();
-    await type(q(y, '.account-name-input'), 'traditional 401(K) / IRA');
+    await type(q(y, '.account-name-input'), '401(K) / 403(B) / simple ira');
     expect(q(x, '.account-name-input').classList.contains('is-invalid')).toBe(true);
     expect(q(y, '.account-name-input').classList.contains('is-invalid')).toBe(true);
-    expect(document.getElementById('accountsDuplicateNotice')!.textContent).toMatch(/"Traditional 401\(k\) \/ IRA"/);
+    expect(document.getElementById('accountsDuplicateNotice')!.textContent).toMatch(/"401\(k\) \/ 403\(b\) \/ SIMPLE IRA"/);
     expect(document.getElementById('globalDuplicateNotice')).not.toBeNull();
     await type(q(y, '.account-name-input'), 'Rollover IRA');
     expect(document.getElementById('globalDuplicateNotice')).toBeNull();
@@ -277,6 +278,85 @@ describe('Accounts tab editing', () => {
     store.plan.accounts[0].decedent_passed_rbd = true;
     flushSync();
     expect(cards()[0].textContent).not.toContain("Decedent's Birth Year");
+    stop();
+  });
+
+  it('separates IRA options, displays employee/employer contributions, and toggles Roth employer match', async () => {
+    const { store, stop } = setup({
+      is_married: false,
+      user_name: 'Alex',
+      user_age: 40,
+      user_retirement_age: 65,
+      user_age_death: 90,
+      current_year: 2026,
+      inflation_rate: 2.5,
+      accounts: [
+        {
+          id: 'acc_1',
+          name: 'Work Plan',
+          type: 'roth',
+          owner: 'user',
+          balance: 50000,
+          contrib_amount: 10000,
+          contrib_freq: 'annual',
+          employer_contrib_amount: 3000,
+          employer_contrib_freq: 'monthly',
+          employer_contrib_is_roth: false,
+          contrib_start_age: 40,
+          contrib_end_age_type: 'retirement',
+          contrib_adjust_inflation: true,
+        },
+        {
+          id: 'acc_2',
+          name: 'HSA',
+          type: 'hsa',
+          owner: 'user',
+          balance: 8000,
+        },
+      ],
+    });
+    await openAccounts();
+
+    const rothCard = cards()[0];
+    const typeSelect = q<HTMLSelectElement>(rothCard, '.acc-type-select');
+    const optionValues = [...typeSelect.options].map((o) => [o.value, o.textContent?.trim()]);
+    expect(optionValues).toEqual([
+      ['pretax', 'Pre-Tax (401k / 403b / SIMPLE IRA)'],
+      ['pretax_ira', 'Pre-Tax (Traditional) IRA'],
+      ['roth', 'Roth (Roth 401k / Roth 403b / Roth SIMPLE IRA)'],
+      ['roth_ira', 'Roth IRA'],
+      ['taxable', 'Taxable (Brokerage / Savings)'],
+      ['hsa', 'Health Savings Account (HSA)'],
+      ['inherited_pretax', 'Inherited Pre-Tax (Traditional / 401k / 403b / SIMPLE IRA)'],
+      ['inherited_roth', 'Inherited Roth (Roth IRA / Roth 401k / Roth 403b / Roth SIMPLE IRA)'],
+    ]);
+
+    expect(rothCard.textContent).toContain('Future Employee Contributions');
+    expect(rothCard.textContent).toContain('Future Employer Contributions');
+    expect(q(rothCard, '.acc-employer-contrib')).not.toBeNull();
+    expect(q<HTMLSelectElement>(rothCard, '.acc-employer-freq').value).toBe('monthly');
+    const rothToggle = q<HTMLInputElement>(rothCard, '.acc-employer-is-roth');
+    expect(rothToggle).not.toBeNull();
+    expect(rothToggle.checked).toBe(false);
+
+    await fireEvent.click(rothToggle);
+    expect(store.plan.accounts![0].employer_contrib_is_roth).toBe(true);
+
+    const hsaCard = cards()[1];
+    expect(hsaCard.textContent).toContain('Future Employee Contributions');
+    expect(q(hsaCard, '.acc-employer-contrib')).not.toBeNull();
+    expect(q(hsaCard, '.acc-employer-is-roth')).toBeNull();
+
+    // Switching Workplace Roth to Roth IRA hides and clears employer contribution fields
+    await fireEvent.change(q<HTMLSelectElement>(cards()[0], '.acc-type-select'), { target: { value: 'roth_ira' } });
+    const updatedIra = cards()[0];
+    expect(updatedIra.textContent).toContain('Future Contributions');
+    expect(updatedIra.textContent).not.toContain('Future Employee Contributions');
+    expect(q(updatedIra, '.acc-employer-contrib')).toBeNull();
+    expect(q(updatedIra, '.acc-employer-is-roth')).toBeNull();
+    expect(prepareEnterPlan(store.plan)).toEqual([]);
+    expect(store.plan.accounts![0].employer_contrib_amount).toBe(0);
+    expect(store.plan.accounts![0].employer_contrib_is_roth).toBe(false);
     stop();
   });
 });

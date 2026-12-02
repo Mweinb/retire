@@ -112,4 +112,26 @@ describe('ImportedPlanValidationTests (loader parts)', () => {
     expect(errors).toContain("Imported plan: field 'desired_spending' must be a number.");
     expect(errors).toContain("Imported plan: accounts #1 'balance' must be a number.");
   });
+
+  it('coerces employer contribution fields on accounts and flat asset buckets', () => {
+    const data: any = {
+      pretax_assets: { present_balance: '1000', employer_contrib_amount: '$2,500', employer_contrib_freq: 'monthly', employer_contrib_is_roth: 'false' },
+      accounts: [
+        { name: 'Roth 401k', type: 'roth', employer_contrib_amount: '3000', employer_contrib_freq: 'annual', employer_contrib_is_roth: 'true' },
+      ],
+    };
+    const errors = normalizeImportedPlan(data);
+    expect(errors).toEqual([]);
+    expect(data.pretax_assets).toMatchObject({
+      present_balance: 1000,
+      employer_contrib_amount: 2500,
+      employer_contrib_freq: 'monthly',
+      employer_contrib_is_roth: false,
+    });
+    expect(data.accounts[0]).toMatchObject({
+      employer_contrib_amount: 3000,
+      employer_contrib_freq: 'annual',
+      employer_contrib_is_roth: true,
+    });
+  });
 });

@@ -2,6 +2,7 @@
 // (apply_mode_change in core/views.py). Inputs arrive as entered (strings or numbers).
 import { GK_SIMULATION_TYPE } from '../engine/guardrails';
 import { pyRound } from '../engine/py';
+import { isPretaxType, isRothType } from './accountCard';
 import { syncAccountsToBalanceSheet } from './balanceSheet';
 import { getBool, getFloat, getInt } from './coerce';
 import type { Plan } from './types';
@@ -156,11 +157,17 @@ export function applyModeChange(plan: Plan, input: ModeChangeInput): ModeChangeM
       targetOwner = 'spouse';
     }
     const ownerMatches = (owner: string) => targetType === 'roth' || targetType === 'taxable' || owner === targetOwner;
+    const typeMatches = (type: unknown) => {
+      const atype = type ?? 'pretax';
+      if (targetType === 'pretax') return isPretaxType(atype);
+      if (targetType === 'roth') return isRothType(atype);
+      return atype === targetType;
+    };
 
     if (Array.isArray(data.accounts)) {
       for (const acc of data.accounts) {
         const owner = data.is_married ? (acc.owner ?? 'user') : 'user';
-        if ((acc.type ?? 'pretax') === targetType && ownerMatches(owner)) {
+        if (typeMatches(acc.type) && ownerMatches(owner)) {
           acc.return_mean = val;
           updatedReturns = true;
         }

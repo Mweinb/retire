@@ -29,6 +29,7 @@ export function validateAccounts(
     const label = name || 'Account';
     if (get(acc, 'balance', 0.0) < 0) errors.push(`Account '${label}' Present Balance cannot be negative.`);
     if (get(acc, 'contrib_amount', 0.0) < 0) errors.push(`Account '${label}' Future Contribution Amount cannot be negative.`);
+    if (get(acc, 'employer_contrib_amount', 0.0) < 0) errors.push(`Account '${label}' Future Employer Contribution Amount cannot be negative.`);
     const spouse = get(acc, 'owner', 'user') === 'spouse' && isMarried;
     const relAge = spouse ? spouseAge : userAge;
     const relDeath = spouse ? spouseAgeDeath : userAgeDeath;

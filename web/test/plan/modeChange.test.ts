@@ -114,4 +114,23 @@ describe('change_mode tests', () => {
     expect(plan.essential_spending).toBe(0);
     expect(plan.gk_protect_essential_floor).toBe(false);
   });
+
+  it('syncs return assumptions to pretax_ira and roth_ira accounts as well as workplace accounts', () => {
+    const plan = {
+      ...getDefaultData(),
+      accounts: [
+        { id: '1', name: '401k', type: 'pretax', return_mean: 6.0, return_std: 10.0 },
+        { id: '2', name: 'Trad IRA', type: 'pretax_ira', return_mean: 6.0, return_std: 10.0 },
+        { id: '3', name: 'Roth IRA', type: 'roth_ira', return_mean: 6.0, return_std: 10.0 },
+      ],
+    };
+    applyModeChange(plan as any, {
+      simulation_type: 'regular',
+      pretax_return_mean: '7.2',
+      roth_return_mean: '8.4',
+    });
+    expect(plan.accounts[0]).toMatchObject({ return_mean: 7.2 });
+    expect(plan.accounts[1]).toMatchObject({ return_mean: 7.2 });
+    expect(plan.accounts[2]).toMatchObject({ return_mean: 8.4 });
+  });
 });

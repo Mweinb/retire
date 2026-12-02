@@ -40,22 +40,37 @@ export function personLabels(plan: Plan): People {
   };
 }
 
-export type CardType = 'pretax' | 'roth' | 'taxable' | 'hsa' | 'inherited_pretax' | 'inherited_roth';
+export type CardType =
+  | 'pretax'
+  | 'pretax_ira'
+  | 'roth'
+  | 'roth_ira'
+  | 'taxable'
+  | 'hsa'
+  | 'inherited_pretax'
+  | 'inherited_roth';
 
 export const ACCOUNT_TYPE_OPTIONS: { value: CardType; label: string }[] = [
-  { value: 'pretax', label: 'Pre-Tax (IRA / 401k / 403b)' },
-  { value: 'roth', label: 'Roth (Roth IRA / Roth 401k / Roth 403b)' },
+  { value: 'pretax', label: 'Pre-Tax (401k / 403b / SIMPLE IRA)' },
+  { value: 'pretax_ira', label: 'Pre-Tax (Traditional) IRA' },
+  { value: 'roth', label: 'Roth (Roth 401k / Roth 403b / Roth SIMPLE IRA)' },
+  { value: 'roth_ira', label: 'Roth IRA' },
   { value: 'taxable', label: 'Taxable (Brokerage / Savings)' },
   { value: 'hsa', label: 'Health Savings Account (HSA)' },
-  { value: 'inherited_pretax', label: 'Inherited Pre-Tax (Traditional / 401k / 403b)' },
-  { value: 'inherited_roth', label: 'Inherited Roth (Roth IRA / Roth 401k / Roth 403b)' },
+  { value: 'inherited_pretax', label: 'Inherited Pre-Tax (Traditional / 401k / 403b / SIMPLE IRA)' },
+  { value: 'inherited_roth', label: 'Inherited Roth (Roth IRA / Roth 401k / Roth 403b / Roth SIMPLE IRA)' },
 ];
 
+export const isPretaxType = (type: unknown): boolean => type === 'pretax' || type === 'pretax_ira';
+export const isRothType = (type: unknown): boolean => type === 'roth' || type === 'roth_ira';
 export const isInheritedType = (type: unknown): boolean => type === 'inherited_pretax' || type === 'inherited_roth';
+export const supportsEmployerContrib = (type: unknown): boolean => type === 'pretax' || type === 'roth' || type === 'hsa';
 
 const BASE_NAMES: Record<string, string> = {
-  pretax: 'Traditional 401(k) / IRA',
-  roth: 'Roth IRA / 401(k)',
+  pretax: '401(k) / 403(b) / SIMPLE IRA',
+  pretax_ira: 'Traditional IRA',
+  roth: 'Roth 401(k) / 403(b) / Roth SIMPLE IRA',
+  roth_ira: 'Roth IRA',
   hsa: 'Health Savings Account (HSA)',
   taxable: 'Taxable Brokerage',
   inherited_pretax: 'Inherited Traditional IRA',
@@ -110,6 +125,9 @@ export function cardAccount(data: Account, people: People, existingNames: string
     balance: def(data.balance, 0),
     contrib_amount: def(data.contrib_amount, 0),
     contrib_freq: data.contrib_freq || 'annual',
+    employer_contrib_amount: def(data.employer_contrib_amount, 0),
+    employer_contrib_freq: data.employer_contrib_freq || 'annual',
+    employer_contrib_is_roth: data.employer_contrib_is_roth === true || (data.employer_contrib_is_roth as unknown) === 'true',
     contrib_start_age: def(data.contrib_start_age, isSpouse ? people.spouseAge : people.userAge),
     contrib_end_age_type: endType,
     contrib_end_age_specified: def(data.contrib_end_age_specified, isSpouse ? people.spouseRetAge : people.userRetAge),
@@ -233,15 +251,23 @@ export function commitAccounts(plan: Plan, makeId: IdMaker = newAccountId): void
     const defRet = spouse ? spouseRet : userRet;
     const taxable = type === 'taxable';
     const name = String(card.name ?? '').trim();
+    const fallbackName = type === 'pretax_ira'
+      ? `${title(owner)} Traditional IRA`
+      : type === 'roth_ira'
+        ? `${title(owner)} Roth IRA`
+        : `${title(owner)} ${title(type)} Account`;
     return {
       ...card,
       id: String(card.id ?? '').trim() || `acc_row_${i + 1}`,
-      name: name || `${title(owner)} ${title(type)} Account`,
+      name: name || fallbackName,
       type,
       owner,
       balance: getFloat(card.balance, 0.0),
       contrib_amount: getFloat(card.contrib_amount, 0.0),
       contrib_freq: card.contrib_freq,
+      employer_contrib_amount: supportsEmployerContrib(type) ? getFloat(card.employer_contrib_amount, 0.0) : 0.0,
+      employer_contrib_freq: card.employer_contrib_freq || 'annual',
+      employer_contrib_is_roth: type === 'roth' ? getBool(card.employer_contrib_is_roth) : false,
       contrib_start_age: Math.max(defStart, getInt(card.contrib_start_age, defStart)),
       contrib_end_age_type: endType,
       contrib_end_age_specified: getInt(card.contrib_end_age_specified, defRet),

@@ -35,6 +35,9 @@ export interface FlatAssets {
   present_balance?: number;
   contrib_amount?: number;
   contrib_freq?: string;
+  employer_contrib_amount?: number;
+  employer_contrib_freq?: string;
+  employer_contrib_is_roth?: boolean;
   contrib_start_age?: number;
   contrib_end_age_type?: string;
   contrib_end_age_specified?: number;
@@ -46,7 +49,7 @@ export interface FlatAssets {
   [key: string]: unknown;
 }
 
-export type AccountType = 'pretax' | 'roth' | 'taxable' | 'hsa' | 'inherited_pretax' | 'inherited_roth';
+export type AccountType = 'pretax' | 'pretax_ira' | 'roth' | 'roth_ira' | 'taxable' | 'hsa' | 'inherited_pretax' | 'inherited_roth';
 export type InheritedRule = 'ten_year' | 'stretch' | 'five_year' | 'minor_child' | 'spouse';
 /** Surviving-spouse beneficiary's table: recalculated Single Life, or Uniform Lifetime by election. */
 export type SpouseTable = 'single' | 'uniform';
@@ -60,6 +63,9 @@ export interface Account {
   balance?: number;
   contrib_amount?: number;
   contrib_freq?: string;
+  employer_contrib_amount?: number;
+  employer_contrib_freq?: string;
+  employer_contrib_is_roth?: boolean;
   contrib_start_age?: number;
   contrib_end_age_type?: string;
   contrib_end_age_specified?: number;

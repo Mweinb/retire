@@ -280,4 +280,56 @@ test.describe('Enter page', () => {
     expect(saved.income_sources.map((i: any) => [i.start_age_type, i.end_age_type]))
       .toEqual(plan.income_sources!.map((i: any) => [i.start_age_type, i.end_age_type]));
   });
+
+  for (const [id, newType, expectedBucket] of [
+    ['acc_g_401k', 'pretax_ira', 'pretax'],
+    ['acc_g_roth', 'roth_ira', 'roth'],
+  ] as const) {
+    test(`switching ${id} to separated IRA type ${newType} maps to ${expectedBucket} and clears employer match`, async ({ page }) => {
+      const plan = richPlan();
+      await seed(page, plan);
+      await openTab(page, 'assets');
+      const card = accountCard(page, id);
+      await card.locator('.acc-type-select').selectOption(newType);
+      await expect(card.locator('.acc-employer-contrib')).toHaveCount(0);
+      await leaveViaManage(page);
+      const saved = await savedPlan(page);
+      const acc = saved.accounts.find((a: any) => a.id === id);
+      expect(acc.type).toBe(newType);
+      expect(acc.employer_contrib_amount).toBe(0);
+      expect(acc.employer_contrib_is_roth).toBe(false);
+      expect(sheetEntry(saved, id)[0]).toBe(expectedBucket);
+      expect(saved[`${expectedBucket}_assets`].accounts.map((a: any) => a.id)).toContain(id);
+      await openEnter(page);
+      await openTab(page, 'assets');
+      await expect(accountCard(page, id).locator('.acc-type-select')).toHaveValue(newType);
+    });
+  }
+
+  test('employer contribution amount, frequency, and Roth toggle persist across navigation', async ({ page }) => {
+    const plan = richPlan();
+    await seed(page, plan);
+    await openTab(page, 'assets');
+    const card = accountCard(page, 'acc_g_roth');
+    const employerInput = card.locator('.acc-employer-contrib');
+    await employerInput.fill('300');
+    await employerInput.dispatchEvent('change');
+    await employerInput.evaluate((e: HTMLElement) => e.blur());
+    await card.locator('.acc-employer-freq').selectOption('monthly');
+    await card.locator('.acc-employer-is-roth').check();
+    await leaveViaManage(page);
+
+    const saved = await savedPlan(page);
+    const acc = saved.accounts.find((a: any) => a.id === 'acc_g_roth');
+    expect(acc).toMatchObject({
+      employer_contrib_amount: 300,
+      employer_contrib_freq: 'monthly',
+      employer_contrib_is_roth: true,
+    });
+
+    await openEnter(page);
+    await openTab(page, 'assets');
+    await expect(accountCard(page, 'acc_g_roth').locator('.acc-employer-freq')).toHaveValue('monthly');
+    await expect(accountCard(page, 'acc_g_roth').locator('.acc-employer-is-roth')).toBeChecked();
+  });
 });

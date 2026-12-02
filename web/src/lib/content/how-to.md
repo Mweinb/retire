@@ -19,12 +19,14 @@ At the top of the **Enter Data** page, choose the method that best matches your 
 ### 2. Enter Your Core Plan (Key Tabs)
 1. **Demographics & Plan Details:** Enter your current age, planned retirement age, and expected lifespan (and spouse’s details if married). Set your tax filing status, state income tax rate, and expected inflation rate.
 2. **Accounts for Retirement:** Click **"+ Add Account"** to create an individual Account Card for each account earmarked for retirement:
-   - Pre-Tax (Traditional 401(k), Traditional IRA, 403(b))
-   - Roth (Roth IRA, Roth 401(k))
+   - Pre-Tax (401(k) / 403(b) / SIMPLE IRA)
+   - Pre-Tax (Traditional) IRA
+   - Roth (Roth 401(k) / Roth 403(b) / Roth SIMPLE IRA)
+   - Roth IRA
    - Taxable Brokerage or Savings
    - Health Savings Account (HSA)
-   - Inherited Pre-Tax (Traditional IRA / 401(k))
-   - Inherited Roth (Roth IRA / Roth 401(k))  
+   - Inherited Pre-Tax (Traditional / 401(k) / 403(b) / SIMPLE IRA)
+   - Inherited Roth (Roth IRA / Roth 401(k) / Roth 403(b) / Roth SIMPLE IRA)
    > **Important – Retirement Use Only:** Only enter accounts that are intended to fund your living expenses in retirement. Do **not** enter accounts you intend to spend prior to retirement (such as emergency savings, vacation funds, or short-term sinking funds); these belong on the **Personal Balance Sheet** tab. Also, do **not** enter defined-benefit pension plans here; enter those under **Social Security & Income Streams**.
 3. **Spending:**
    - **Regular Retirement Spending:** Enter your baseline desired annual spending in retirement (in today’s dollars).
@@ -75,7 +77,7 @@ The application offers two distinct ways to interact with your data:
 #### The Guided Walkthrough (Interview Wizard)
 Click **"Start Guided Walkthrough"** in the top banner of the Enter Data page. This opens a step-by-step interview organized into 6 stages:
 1. **You & Household:** Names, current ages, target retirement ages, lifespans, marriage status, state tax rates, and life insurance policies.
-2. **Retirement Accounts:** Workplace retirement plans (401(k), 403(b), TSP), IRAs (Traditional & Roth), taxable brokerage accounts, HSAs, and inherited accounts.
+2. **Retirement Accounts:** Workplace retirement plans (401(k), 403(b), TSP, SIMPLE IRA), IRAs (Pre-Tax (Traditional) IRA & Roth IRA), taxable brokerage accounts, HSAs, and inherited accounts.
 3. **Retirement Spending:** Spending start age, desired recurring annual spending, surviving spouse spending, and milestone / irregular expenses.
 4. **Income & Social Security:** Social Security claiming ages and amounts (including an explicit "not eligible" option), plus defined-benefit pensions, annuities, and other income streams.
 5. **Net Worth & Other Goals (Optional Gateway):** Allows tracking beyond retirement: emergency funds, non-retirement savings goals (sinking funds), daily cash/checking buffer, other non-retirement accounts, real estate/home equity, and debts.
@@ -122,16 +124,18 @@ When working directly with the page tabs, you can toggle between two view modes:
   - Do **not** enter defined-benefit pension plans or fixed commercial income annuities here; enter those under **Tab 4: Social Security & Income Streams**.
   - Accounts not held for retirement (e.g., personal non-retirement brokerage accounts, trust funds) belong on the **Balance Sheet** under **Other Accounts**.
 - **Supported Account Types:**
-  - **Pre-Tax (IRA / 401k / 403b):** Traditional tax-deferred accounts.
-  - **Roth (Roth IRA / Roth 401k / Roth 403b):** Tax-free growth and tax-free withdrawals for life.
+  - **Pre-Tax (401k / 403b / SIMPLE IRA):** Employer-sponsored tax-deferred retirement accounts (supports employee and employer contributions).
+  - **Pre-Tax (Traditional) IRA:** Individual tax-deferred retirement accounts (employee/individual contributions only).
+  - **Roth (Roth 401k / Roth 403b / Roth SIMPLE IRA):** Employer-sponsored accounts with tax-free growth and tax-free withdrawals for life (supports employee and employer contributions, with a per-account toggle for whether employer contributions are Pre-Tax or Roth).
+  - **Roth IRA:** Individual Roth retirement accounts with tax-free growth and tax-free withdrawals for life (individual contributions only).
   - **Taxable (Brokerage / Savings):** Standard non-retirement investment accounts earmarked for retirement.
-  - **Health Savings Account (HSA):** Triple-tax-advantaged medical savings accounts.
-  - **Inherited Pre-Tax (Traditional / 401k / 403b):** Tax-deferred accounts inherited from another individual.
-  - **Inherited Roth (Roth IRA / Roth 401k / Roth 403b):** Roth accounts inherited from another individual.
+  - **Health Savings Account (HSA):** Triple-tax-advantaged medical savings accounts (supports employee and employer contributions).
+  - **Inherited Pre-Tax (Traditional / 401k / 403b / SIMPLE IRA):** Tax-deferred accounts inherited from another individual.
+  - **Inherited Roth (Roth IRA / Roth 401k / Roth 403b / Roth SIMPLE IRA):** Roth accounts inherited from another individual.
 - **Standard Account Card Fields:**
   - **Owner:** You or your spouse.
   - **Present Balance:** Current market value.
-  - **Future Contributions:** Dollar amount, frequency (Annual, Monthly, One-Time), contribution start age, contribution end age (or "at retirement"), and inflation adjustment toggle.
+  - **Future Contributions / Future Employee Contributions & Future Employer Contributions:** Dollar amount and frequency (Annual, Monthly, One-Time) for your contributions — plus **Future Employer Contributions** and frequency on Pre-Tax workplace, Roth workplace, and HSA cards (with a per-account switch on Roth workplace accounts for whether employer contributions are treated as Pre-Tax or Roth) — sharing the card's contribution start age, contribution end age (or "at retirement"), and inflation adjustment toggle.
 - **Inherited Accounts (Inherited Pre-Tax & Inherited Roth):**
   - **Contributions Prohibited:** Under IRS rules, contributions cannot be made to inherited accounts. Contribution fields are replaced with inherited account parameters.
   - **Year of Death / Inherited:** Enter the year the original account owner passed away (or when the account was inherited). The card displays a dynamic clock indicating the number of years remaining on your distribution window.

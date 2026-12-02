@@ -14,7 +14,7 @@ import {
   calculateIncomeBenefitMultiplier,
   calculateIncomeGrowthFactor,
   extractSimInputs,
-  getContributionsForYear,
+  getBucketContributionsForYear,
   getLifeInsuranceRouting,
   inheritedAccounts,
   prepareNumbaInputs,
@@ -651,8 +651,7 @@ export function runSimulationPath(
     ? pyFloat(taxData.initial_cost_basis)
     : Math.max(0.0, taxable) * (costBasisRatio / 100.0);
 
-  const { user_age: userAge, spouse_age: spouseAge, current_year: currentYear } = inputs;
-  const contrib = (t: number, d: Dict) => getContributionsForYear(t, userAge, isMarried, spouseAge, currentYear, d);
+  const { user_age: userAge, spouse_age: spouseAge } = inputs;
 
   const gk = inputs.guardrails ? guardrailConfig(inputs, prepareNumbaInputs(inputs, testSpending)) : null;
   const gkState = newGuardrailState();
@@ -679,6 +678,7 @@ export function runSimulationPath(
       regularSpending = guardrailYear(gk, gkState, t, portfolioStart, priorGrowth);
     }
 
+    const contribs = getBucketContributionsForYear(t, inputs);
     const res = simulateStep({
       t,
       user_age: userAge,
@@ -706,11 +706,11 @@ export function runSimulationPath(
       r_roth: returnsRoth[t],
       r_taxable: returnsTaxable[t],
       r_hsa_user: returnsHsa[t],
-      contrib_pretax_user: contrib(t, inputs.pretax_data),
-      contrib_pretax_spouse: isMarried ? contrib(t, inputs.spouse_pretax_data) : 0.0,
-      contrib_roth: contrib(t, inputs.roth_data),
-      contrib_taxable: contrib(t, inputs.taxable_data),
-      contrib_hsa_user: contrib(t, inputs.hsa_data),
+      contrib_pretax_user: contribs.pretaxUser,
+      contrib_pretax_spouse: contribs.pretaxSpouse,
+      contrib_roth: contribs.roth,
+      contrib_taxable: contribs.taxable,
+      contrib_hsa_user: contribs.hsaUser,
       user_rmd_start_age: inputs.user_rmd_start_age,
       spouse_rmd_start_age: inputs.spouse_rmd_start_age,
       social_security_data: get(inputs, 'social_security', {}),
@@ -720,7 +720,7 @@ export function runSimulationPath(
       hsa_spouse: hsaSpouse,
       hsa_spouse_for_medical: get(inputs, 'spouse_hsa_for_medical', true),
       r_hsa_spouse: rHsaSpouse[t],
-      contrib_hsa_spouse: isMarried ? contrib(t, inputs.spouse_hsa_data) : 0.0,
+      contrib_hsa_spouse: contribs.hsaSpouse,
       user_ret_age: get(inputs, 'user_ret_age', 65),
       spouse_ret_age: get(inputs, 'spouse_ret_age', 65),
       life_insurance_payout: lifeInsurancePayout,

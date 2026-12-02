@@ -10,10 +10,29 @@ import { getBool, getFloat, getInt, pyStr } from './coerce';
 import { calculateMarginalTaxRate } from './marginal';
 import { get, isObj, type Obj, or, pyEqual, title, todayIso } from './pyutil';
 import type { Account, BalanceSheet } from './types';
-import { isInheritedType } from './accountCard';
+import { isInheritedType, isPretaxType, isRothType } from './accountCard';
 
 const RETIREMENT_CATS = ['pretax', 'roth', 'taxable', 'hsa'];
 const nameKey = (o: Obj) => pyStr(get(o, 'name', '')).trim().toLowerCase();
+
+const hasEmployerKey = (o: Obj | null | undefined) =>
+  !!o && ('employer_contrib_amount' in o || 'employer_contrib_freq' in o || 'employer_contrib_is_roth' in o);
+
+function employerFields(src: Obj, fb: Obj | null = null): Obj {
+  if (!hasEmployerKey(src) && !hasEmployerKey(fb)) return {};
+  const pick = (k: string, d: unknown) => get(src, k, fb ? get(fb, k, d) : d);
+  return {
+    employer_contrib_amount: getFloat(pick('employer_contrib_amount', 0.0)) as number,
+    employer_contrib_freq: (pick('employer_contrib_freq', 'annual') || 'annual') as string,
+    employer_contrib_is_roth: getBool(pick('employer_contrib_is_roth', false)),
+  };
+}
+
+function fallbackAccountName(owner: string, atype: string): string {
+  if (atype === 'pretax_ira') return `${title(owner)} Traditional IRA`;
+  if (atype === 'roth_ira') return `${title(owner)} Roth IRA`;
+  return `${title(owner)} ${title(atype)} Account`;
+}
 
 /**
  * A balance sheet with one column (today) holding the given accounts, plus default
@@ -38,6 +57,7 @@ export function buildDefaultBalanceSheet(
       values: { [period]: pyFloat(get(acc, 'balance', 0.0)) },
       contrib_amount: pyFloat(get(acc, 'contrib_amount', 0.0)),
       contrib_freq: get(acc, 'contrib_freq', 'annual'),
+      ...employerFields(acc),
       contrib_start_age: get(acc, 'contrib_start_age', 60),
       contrib_end_age_type: get(acc, 'contrib_end_age_type', 'retirement'),
       contrib_end_age_specified: get(acc, 'contrib_end_age_specified', 65),
@@ -52,8 +72,9 @@ export function buildDefaultBalanceSheet(
       cost_basis_ratio: pyFloat(get(acc, 'cost_basis_ratio', taxable ? 70.0 : 100.0)),
     };
     // Ids count accounts placed so far; unknown types are dropped without taking a number.
-    if (atype in byType) {
-      byType[atype].push(accDict);
+    const bucket = isPretaxType(atype) ? 'pretax' : isRothType(atype) ? 'roth' : atype;
+    if (bucket in byType) {
+      byType[bucket].push(accDict);
       n++;
     }
   }
@@ -191,13 +212,13 @@ export function syncBalanceSheetToAccounts(
     let name: unknown;
     let institution: unknown;
     if (match) {
-      name = or(get(acc, 'name'), or(get(match, 'name'), `${title(String(owner))} ${title(String(atype))} Account`));
-      institution = or(get(acc, 'institution'), get(match, 'institution', ''));
       atype = or(get(match, 'type'), get(acc, 'type', defaultType));
       if (atype === 'cash') atype = 'taxable';
       owner = isMarried ? or(get(match, 'owner'), get(acc, 'owner', 'user')) : 'user';
+      name = or(get(acc, 'name'), or(get(match, 'name'), fallbackAccountName(String(owner), String(atype))));
+      institution = or(get(acc, 'institution'), get(match, 'institution', ''));
     } else {
-      name = get(acc, 'name', `${title(String(owner))} ${title(String(atype))} Account`);
+      name = get(acc, 'name', fallbackAccountName(String(owner), String(atype)));
       institution = get(acc, 'institution', '');
     }
     const spouse = owner === 'spouse' && isMarried;
@@ -219,6 +240,7 @@ export function syncBalanceSheetToAccounts(
       balance: bal,
       contrib_amount: getFloat(pick('contrib_amount', 0.0)) as number,
       contrib_freq: cFreq,
+      ...employerFields(src, fb),
       contrib_start_age: Math.max(defStart, getInt(pick('contrib_start_age', defStart)) as number),
       contrib_end_age_type: cEndType,
       contrib_end_age_specified: getInt(pick('contrib_end_age_specified', defRet)) as number,
@@ -355,7 +377,13 @@ export function syncAccountsToBalanceSheet(
 
   for (const acc of accounts ?? []) {
     const atype = get(acc, 'type', 'pretax');
-    const cat = atype === 'inherited_pretax' ? 'pretax' : atype === 'inherited_roth' ? 'roth' : RETIREMENT_CATS.includes(atype) ? atype : 'taxable';
+    const cat = isPretaxType(atype) || atype === 'inherited_pretax'
+      ? 'pretax'
+      : isRothType(atype) || atype === 'inherited_roth'
+        ? 'roth'
+        : RETIREMENT_CATS.includes(atype)
+          ? atype
+          : 'taxable';
     categories[cat].accounts ??= [];
     const catAccs: Obj[] = categories[cat].accounts;
 
@@ -402,6 +430,11 @@ export function syncAccountsToBalanceSheet(
       matched.include_in_retirement = true;
       matched.contrib_amount = getFloat(prefer('contrib_amount', 0.0));
       matched.contrib_freq = prefer('contrib_freq', 'annual');
+      if (hasEmployerKey(acc) || hasEmployerKey(matched)) {
+        matched.employer_contrib_amount = getFloat(prefer('employer_contrib_amount', 0.0));
+        matched.employer_contrib_freq = prefer('employer_contrib_freq', 'annual');
+        matched.employer_contrib_is_roth = getBool(preferNullable('employer_contrib_is_roth', false));
+      }
       matched.contrib_start_age = getInt(prefer('contrib_start_age', 60));
       matched.contrib_end_age_type = prefer('contrib_end_age_type', 'retirement');
       matched.contrib_end_age_specified = getInt(prefer('contrib_end_age_specified', 65));
@@ -431,7 +464,7 @@ export function syncAccountsToBalanceSheet(
       const isInherited = isInheritedType(atype) || (acc && 'death_year' in acc);
       catAccs.push({
         id: or(get(acc, 'id'), `acc_${cat}_${catAccs.length + 1}`),
-        name: get(acc, 'name', `${title(pyStr(get(acc, 'owner', 'User')))} ${title(String(atype))} Account`),
+        name: get(acc, 'name', fallbackAccountName(pyStr(get(acc, 'owner', 'User')), String(atype))),
         institution: get(acc, 'institution', '[To be added]'),
         owner: get(acc, 'owner', 'user'),
         type: atype,
@@ -439,6 +472,7 @@ export function syncAccountsToBalanceSheet(
         values,
         contrib_amount: getFloat(get(acc, 'contrib_amount', 0.0)),
         contrib_freq: get(acc, 'contrib_freq', 'annual'),
+        ...employerFields(acc),
         contrib_start_age: getInt(get(acc, 'contrib_start_age', 60)),
         contrib_end_age_type: get(acc, 'contrib_end_age_type', 'retirement'),
         contrib_end_age_specified: getInt(get(acc, 'contrib_end_age_specified', 65)),

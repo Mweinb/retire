@@ -10,6 +10,7 @@ import {
   INH_PRE_SPOUSE, INH_PRE_USER, INH_ROTH_SPOUSE, INH_ROTH_USER, type InheritedAccounts,
 } from './inherited';
 import { type Dict, get, pyBool, pyFloat, pyInt, pyMod } from './py';
+import { supportsEmployerContrib } from '../plan/accountCard';
 
 type Num = ArrayLike<number>;
 
@@ -191,14 +192,13 @@ export function calculateIncomeBenefitMultiplier(
 // ---------------------------------------------------------------------------
 // Contributions
 
-function singleAccountContributionsForYear(
-  t: number, userAge: number, isMarried: boolean, spouseAge: number, _currentYear: number, assetData: Dict,
+function evalContribStreamForYear(
+  t: number, amount: number, freq: unknown, userAge: number, isMarried: boolean, spouseAge: number, assetData: Dict,
 ): number {
+  if (amount <= 0.0) return 0.0;
   const userAgeT = userAge + t;
   const isSpouse = pyBool(pyBool(get(assetData, 'is_spouse', false)) || get(assetData, 'owner') === 'spouse') && isMarried;
 
-  const amount = pyFloat(get(assetData, 'contrib_amount', 0.0));
-  const freq = get(assetData, 'contrib_freq', 'annual');
   const startAge = pyInt(get(assetData, 'contrib_start_age', 0));
   const adjustInf = pyBool(get(assetData, 'contrib_adjust_inflation', true));
 
@@ -215,7 +215,7 @@ function singleAccountContributionsForYear(
   const startAgeUser = isSpouse ? startAge + (userAge - spouseAge) : startAge;
 
   let active: boolean;
-  if (freq === 'one-time') {
+  if (freq === 'one-time' || freq === 'one_time') {
     // One-time contributions can also be 'first_death' for taxable
     if (endAgeType === 'first_death') {
       const uDeath = get(assetData, 'user_age_death', 90);
@@ -238,17 +238,90 @@ function singleAccountContributionsForYear(
   return baseVal;
 }
 
-export function getContributionsForYear(
-  t: number, userAge: number, isMarried: boolean, spouseAge: number, currentYear: number, assetData: any,
-): number {
-  if (assetData === null || typeof assetData !== 'object' || Array.isArray(assetData)) return 0.0;
+function singleAccountContributionsSplit(
+  t: number, userAge: number, isMarried: boolean, spouseAge: number, assetData: Dict,
+  allowEmployerByDefault: boolean,
+): { own: number; routedPretaxUser: number; routedPretaxSpouse: number } {
+  const ownEmp = evalContribStreamForYear(
+    t, pyFloat(get(assetData, 'contrib_amount', 0.0)), get(assetData, 'contrib_freq', 'annual'),
+    userAge, isMarried, spouseAge, assetData,
+  );
+  const hasType = 'type' in assetData && assetData.type !== undefined;
+  const atype = hasType ? get(assetData, 'type', null) : null;
+  const eligible = hasType ? supportsEmployerContrib(atype) : allowEmployerByDefault;
+  if (!eligible) return { own: ownEmp, routedPretaxUser: 0.0, routedPretaxSpouse: 0.0 };
+
+  const employerAmt = evalContribStreamForYear(
+    t, pyFloat(get(assetData, 'employer_contrib_amount', 0.0)), get(assetData, 'employer_contrib_freq', 'annual'),
+    userAge, isMarried, spouseAge, assetData,
+  );
+  if (employerAmt <= 0.0) return { own: ownEmp, routedPretaxUser: 0.0, routedPretaxSpouse: 0.0 };
+
+  const isRothAccount = atype === 'roth' || (!hasType && 'is_roth_bucket' in assetData && pyBool(assetData.is_roth_bucket));
+  if (isRothAccount && !pyBool(get(assetData, 'employer_contrib_is_roth', false))) {
+    const isSpouse = pyBool(pyBool(get(assetData, 'is_spouse', false)) || get(assetData, 'owner') === 'spouse') && isMarried;
+    return isSpouse
+      ? { own: ownEmp, routedPretaxUser: 0.0, routedPretaxSpouse: employerAmt }
+      : { own: ownEmp, routedPretaxUser: employerAmt, routedPretaxSpouse: 0.0 };
+  }
+  return { own: ownEmp + employerAmt, routedPretaxUser: 0.0, routedPretaxSpouse: 0.0 };
+}
+
+function bucketContribSplit(
+  t: number, userAge: number, isMarried: boolean, spouseAge: number, assetData: any, allowEmployerByDefault: boolean,
+): { own: number; routedPretaxUser: number; routedPretaxSpouse: number } {
+  if (assetData === null || typeof assetData !== 'object' || Array.isArray(assetData)) {
+    return { own: 0.0, routedPretaxUser: 0.0, routedPretaxSpouse: 0.0 };
+  }
   const sub = get(assetData, 'accounts');
   if (pyBool(sub) && Array.isArray(sub)) {
-    let total = 0;
-    for (const acc of sub) total += singleAccountContributionsForYear(t, userAge, isMarried, spouseAge, currentYear, acc);
-    return total;
+    let own = 0.0;
+    let routedPretaxUser = 0.0;
+    let routedPretaxSpouse = 0.0;
+    for (const acc of sub) {
+      const part = singleAccountContributionsSplit(t, userAge, isMarried, spouseAge, acc, allowEmployerByDefault);
+      own += part.own;
+      routedPretaxUser += part.routedPretaxUser;
+      routedPretaxSpouse += part.routedPretaxSpouse;
+    }
+    return { own, routedPretaxUser, routedPretaxSpouse };
   }
-  return singleAccountContributionsForYear(t, userAge, isMarried, spouseAge, currentYear, assetData);
+  return singleAccountContributionsSplit(t, userAge, isMarried, spouseAge, assetData, allowEmployerByDefault);
+}
+
+export function getContributionsForYear(
+  t: number, userAge: number, isMarried: boolean, spouseAge: number, _currentYear: number, assetData: any,
+): number {
+  return bucketContribSplit(t, userAge, isMarried, spouseAge, assetData, true).own;
+}
+
+export interface YearlyContributions {
+  pretaxUser: number;
+  pretaxSpouse: number;
+  roth: number;
+  taxable: number;
+  hsaUser: number;
+  hsaSpouse: number;
+}
+
+/** Per-bucket contributions for projection year `t`, routing Roth Pre-Tax employer matches to the owner's Pre-Tax bucket. */
+export function getBucketContributionsForYear(t: number, inputs: SimInputs): YearlyContributions {
+  const { user_age: userAge, is_married: isMarried, spouse_age: spouseAge } = inputs;
+  const preU = bucketContribSplit(t, userAge, isMarried, spouseAge, inputs.pretax_data, true);
+  const preS = isMarried ? bucketContribSplit(t, userAge, isMarried, spouseAge, inputs.spouse_pretax_data, true) : { own: 0.0, routedPretaxUser: 0.0, routedPretaxSpouse: 0.0 };
+  const rothData = inputs.roth_data && typeof inputs.roth_data === 'object' ? { ...inputs.roth_data, is_roth_bucket: true } : inputs.roth_data;
+  const roth = bucketContribSplit(t, userAge, isMarried, spouseAge, rothData, true);
+  const tax = bucketContribSplit(t, userAge, isMarried, spouseAge, inputs.taxable_data, false);
+  const hsaU = bucketContribSplit(t, userAge, isMarried, spouseAge, inputs.hsa_data, true);
+  const hsaS = isMarried ? bucketContribSplit(t, userAge, isMarried, spouseAge, inputs.spouse_hsa_data, true) : { own: 0.0, routedPretaxUser: 0.0, routedPretaxSpouse: 0.0 };
+  return {
+    pretaxUser: preU.own + roth.routedPretaxUser,
+    pretaxSpouse: preS.own + roth.routedPretaxSpouse,
+    roth: roth.own,
+    taxable: tax.own,
+    hsaUser: hsaU.own,
+    hsaSpouse: hsaS.own,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -827,12 +900,13 @@ export function prepareNumbaInputs(
     const userAlive = userAgeT <= userAgeDeath;
     const spouseAlive = isMarried && spouseAgeT <= spouseAgeDeath;
 
-    cPreUser[t] = getContributionsForYear(t, userAge, isMarried, spouseAge, currentYear, inputs.pretax_data);
-    cPreSpouse[t] = isMarried ? getContributionsForYear(t, userAge, isMarried, spouseAge, currentYear, inputs.spouse_pretax_data) : 0.0;
-    cRoth[t] = getContributionsForYear(t, userAge, isMarried, spouseAge, currentYear, inputs.roth_data);
-    cTax[t] = getContributionsForYear(t, userAge, isMarried, spouseAge, currentYear, inputs.taxable_data);
-    cHsaUser[t] = getContributionsForYear(t, userAge, isMarried, spouseAge, currentYear, inputs.hsa_data);
-    cHsaSpouse[t] = isMarried ? getContributionsForYear(t, userAge, isMarried, spouseAge, currentYear, inputs.spouse_hsa_data) : 0.0;
+    const contribs = getBucketContributionsForYear(t, inputs);
+    cPreUser[t] = contribs.pretaxUser;
+    cPreSpouse[t] = contribs.pretaxSpouse;
+    cRoth[t] = contribs.roth;
+    cTax[t] = contribs.taxable;
+    cHsaUser[t] = contribs.hsaUser;
+    cHsaSpouse[t] = contribs.hsaSpouse;
 
     // Additional spending
     let addS = 0.0;

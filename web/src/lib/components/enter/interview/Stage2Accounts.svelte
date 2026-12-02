@@ -5,9 +5,13 @@
   import PercentInput from "../../shared/PercentInput.svelte";
   import {
     endAgeIsSpecified,
+    isInheritedType,
+    isPretaxType,
+    isRothType,
     newAccount,
     personLabels,
     setAccountOwner,
+    supportsEmployerContrib,
   } from "../../../plan/accountCard";
   import { formatMoney } from "../../../app/format";
 
@@ -23,16 +27,12 @@
   // Filter accounts by interview category
   const workplaceAccounts = $derived(
     (plan.accounts ?? []).filter(
-      (a) =>
-        (a.type === "pretax" || a.type === "roth") &&
-        !a.name?.toLowerCase().includes("ira"),
+      (a) => a.type === "pretax" || a.type === "roth",
     ),
   );
   const iraAccounts = $derived(
     (plan.accounts ?? []).filter(
-      (a) =>
-        (a.type === "pretax" || a.type === "roth") &&
-        a.name?.toLowerCase().includes("ira"),
+      (a) => a.type === "pretax_ira" || a.type === "roth_ira",
     ),
   );
   const taxableAccounts = $derived(
@@ -58,7 +58,7 @@
   );
 
   function startAdding(
-    defaultType: "pretax" | "roth" | "taxable" | "hsa" | "inherited_pretax",
+    defaultType: "pretax" | "pretax_ira" | "roth" | "roth_ira" | "taxable" | "hsa" | "inherited_pretax",
     defaultName: string,
   ) {
     editingAccountIndex = null;
@@ -68,6 +68,9 @@
     acc.balance = 0;
     acc.contrib_amount = 0;
     acc.contrib_freq = "annual";
+    acc.employer_contrib_amount = 0;
+    acc.employer_contrib_freq = "annual";
+    acc.employer_contrib_is_roth = false;
     acc.contrib_end_age_type = "retirement";
     acc.contrib_end_age_specified = people.userRetAge;
     acc.contrib_adjust_inflation = true;
@@ -129,14 +132,31 @@
           : "retirement";
   }
 
-  function contribSummary(acc: Account): string {
-    const amt = formatMoney(Number(acc.contrib_amount));
-    if (isOneTime(acc.contrib_freq)) {
+  const hasAnyContribution = (acc: Account) =>
+    (Number(acc.contrib_amount) || 0) > 0 ||
+    (supportsEmployerContrib(acc.type) && (Number(acc.employer_contrib_amount) || 0) > 0);
+
+  function formatStream(amt: number, freq: string | undefined, acc: Account): string {
+    const money = formatMoney(amt);
+    if (isOneTime(freq)) {
       return acc.contrib_end_age_type === "first_death"
-        ? `${amt} one-time at first death`
-        : `${amt} one-time at age ${acc.contrib_start_age}`;
+        ? `${money} one-time at first death`
+        : `${money} one-time at age ${acc.contrib_start_age}`;
     }
-    return `${amt}/${acc.contrib_freq === "monthly" ? "mo" : "yr"}`;
+    return `${money}/${freq === "monthly" ? "mo" : "yr"}`;
+  }
+
+  function contribSummary(acc: Account): string {
+    const empAmt = Number(acc.contrib_amount) || 0;
+    const erAmt = supportsEmployerContrib(acc.type) ? (Number(acc.employer_contrib_amount) || 0) : 0;
+    const rothTag = acc.type === "roth" ? (acc.employer_contrib_is_roth ? " (Roth)" : " (Pre-Tax)") : "";
+    if (empAmt > 0 && erAmt > 0) {
+      return `Employee: ${formatStream(empAmt, acc.contrib_freq, acc)} + Employer: ${formatStream(erAmt, acc.employer_contrib_freq, acc)}${rothTag}`;
+    }
+    if (erAmt > 0) {
+      return `Employer: ${formatStream(erAmt, acc.employer_contrib_freq, acc)}${rothTag}`;
+    }
+    return formatStream(empAmt, acc.contrib_freq, acc);
   }
 
   function cancelDraft() {
@@ -146,8 +166,8 @@
   }
 
   function taxBucket(type: string | undefined) {
-    if (type === "roth") return { key: "roth", label: "Roth", icon: "fa-gem" };
-    if (type === "pretax")
+    if (isRothType(type)) return { key: "roth", label: "Roth", icon: "fa-gem" };
+    if (isPretaxType(type))
       return { key: "pretax", label: "Pre-Tax", icon: "fa-hourglass-half" };
     if (type === "taxable")
       return { key: "taxable", label: "Taxable", icon: "fa-coins" };
@@ -191,6 +211,10 @@
   }
 
   function saveDraft() {
+    if (draftAccount && !supportsEmployerContrib(draftAccount.type)) {
+      draftAccount.employer_contrib_amount = 0;
+      draftAccount.employer_contrib_is_roth = false;
+    }
     if (editingAccountIndex !== null && draftAccount) {
       draftAccount.name = ensureUniqueAccountName(
         draftAccount.name || "Retirement Account",
@@ -238,8 +262,12 @@
     } else if (addingAccount && draftAccount) {
       const hasData =
         (Number(draftAccount.balance) || 0) > 0 ||
-        (Number(draftAccount.contrib_amount) || 0) > 0;
+        hasAnyContribution(draftAccount);
       if (hasData) {
+        if (!supportsEmployerContrib(draftAccount.type)) {
+          draftAccount.employer_contrib_amount = 0;
+          draftAccount.employer_contrib_is_roth = false;
+        }
         draftAccount.name = ensureUniqueAccountName(
           draftAccount.name || "Retirement Account",
           plan.accounts,
@@ -296,8 +324,8 @@
     <div class="question-card">
       <h4 class="fw-bold text-primary mb-2">
         {married
-          ? "Do you or your spouse have retirement savings through work (like a 401(k), 403(b), or TSP)?"
-          : "Do you have retirement savings through work (like a 401(k), 403(b), or TSP)?"}
+          ? "Do you or your spouse have retirement savings through work (like a 401(k), 403(b), TSP, or SIMPLE IRA)?"
+          : "Do you have retirement savings through work (like a 401(k), 403(b), TSP, or SIMPLE IRA)?"}
       </h4>
       <p class="text-secondary mb-3">
         {married
@@ -341,7 +369,7 @@
                       : people.userName} &bull;
                   {/if}Type: {acc.type === "roth" ? "Roth" : "Traditional"} &bull;
                   Balance: {formatMoney(Number(acc.balance) || 0)}
-                  {#if (Number(acc.contrib_amount) || 0) > 0}
+                  {#if hasAnyContribution(acc)}
                     &bull; Contributing: {contribSummary(acc)}
                   {/if}
                 </div>
@@ -385,12 +413,13 @@
     <div class="question-card">
       <h4 class="fw-bold text-primary mb-2">
         {married
-          ? "Do you or your spouse have an Individual Retirement Account (Traditional IRA or Roth IRA)?"
-          : "Do you have an Individual Retirement Account (Traditional IRA or Roth IRA)?"}
+          ? "Do you or your spouse have an Individual Retirement Account (Pre-Tax (Traditional) IRA or Roth IRA)?"
+          : "Do you have an Individual Retirement Account (Pre-Tax (Traditional) IRA or Roth IRA)?"}
       </h4>
       <p class="text-secondary mb-3">
         IRAs are individual accounts you open yourself at a brokerage like
-        Fidelity, Schwab, or Vanguard.
+        Fidelity, Schwab, or Vanguard. (Add workplace SIMPLE IRAs on the
+        previous Workplace Retirement Plans step.)
       </p>
 
       {@render retirementAccountsNote()}
@@ -426,12 +455,12 @@
                   {#if married}Owner: {acc.owner === "spouse"
                       ? people.spouseName
                       : people.userName} &bull;
-                  {/if}Type: {acc.type === "roth"
+                  {/if}Type: {acc.type === "roth_ira" || acc.type === "roth"
                     ? "Roth IRA"
-                    : "Traditional IRA"} &bull; Balance: {formatMoney(
+                    : "Pre-Tax (Traditional) IRA"} &bull; Balance: {formatMoney(
                     Number(acc.balance) || 0,
                   )}
-                  {#if (Number(acc.contrib_amount) || 0) > 0}
+                  {#if hasAnyContribution(acc)}
                     &bull; Contributing: {contribSummary(acc)}
                   {/if}
                 </div>
@@ -466,7 +495,7 @@
           type="button"
           class="btn btn-outline-primary btn-sm px-3 mb-4"
           onclick={() =>
-            startAdding("pretax", `${people.userName}'s Traditional IRA`)}
+            startAdding("pretax_ira", `${people.userName}'s Traditional IRA`)}
         >
           <i class="fa-solid fa-plus me-1"></i> Add an IRA
         </button>
@@ -518,7 +547,7 @@
                       ? people.spouseName
                       : people.userName} &bull;
                   {/if}Balance: {formatMoney(Number(acc.balance) || 0)}
-                  {#if (Number(acc.contrib_amount) || 0) > 0}
+                  {#if hasAnyContribution(acc)}
                     &bull; Contributing: {contribSummary(acc)}
                   {/if}
                 </div>
@@ -605,7 +634,7 @@
                       ? people.spouseName
                       : people.userName} &bull;
                   {/if}Balance: {formatMoney(Number(acc.balance) || 0)}
-                  {#if (Number(acc.contrib_amount) || 0) > 0}
+                  {#if hasAnyContribution(acc)}
                     &bull; Contributing: {contribSummary(acc)}
                   {/if}
                 </div>
@@ -649,8 +678,8 @@
     <div class="question-card">
       <h4 class="fw-bold text-primary mb-2">
         {married
-          ? "Have you or your spouse inherited an IRA or 401(k) from someone who passed away?"
-          : "Have you inherited an IRA or 401(k) from someone who passed away?"}
+          ? "Have you or your spouse inherited an IRA, 401(k), 403(b), or SIMPLE IRA from someone who passed away?"
+          : "Have you inherited an IRA, 401(k), 403(b), or SIMPLE IRA from someone who passed away?"}
       </h4>
       <div
         class="alert alert-light border small text-secondary mb-3 p-3 rounded-3"
@@ -807,9 +836,44 @@
               bind:value={draftAccount.type}
             >
               <option value="pretax"
-                >Traditional Pre-Tax (Taxed on withdrawal)</option
+                >Pre-Tax (401k / 403b / SIMPLE IRA — Taxed on withdrawal)</option
               >
-              <option value="roth">Roth (Tax-free growth & withdrawals)</option>
+              <option value="roth"
+                >Roth (Roth 401k / Roth 403b / Roth SIMPLE IRA — Tax-free growth & withdrawals)</option
+              >
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <label for="int_acc_balance" class="form-label small fw-semibold"
+              >Current Balance Today</label
+            >
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">$</span>
+              <MoneyInput
+                id="int_acc_balance"
+                class="form-control"
+                bind:value={draftAccount.balance}
+              />
+            </div>
+          </div>
+        </div>
+      {:else if draftAccount.type === "pretax_ira" || draftAccount.type === "roth_ira"}
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label for="int_acc_type" class="form-label small fw-semibold"
+              >Tax Treatment</label
+            >
+            <select
+              class="form-select form-select-sm"
+              id="int_acc_type"
+              bind:value={draftAccount.type}
+            >
+              <option value="pretax_ira"
+                >Pre-Tax (Traditional) IRA (Taxed on withdrawal)</option
+              >
+              <option value="roth_ira"
+                >Roth IRA (Tax-free growth & withdrawals)</option
+              >
             </select>
           </div>
           <div class="col-sm-6">
@@ -838,9 +902,11 @@
               bind:value={draftAccount.type}
             >
               <option value="inherited_pretax"
-                >Inherited Pre-Tax / Traditional</option
+                >Inherited Pre-Tax (Traditional / 401k / 403b / SIMPLE IRA)</option
               >
-              <option value="inherited_roth">Inherited Roth</option>
+              <option value="inherited_roth"
+                >Inherited Roth (Roth IRA / Roth 401k / Roth 403b / Roth SIMPLE IRA)</option
+              >
             </select>
           </div>
           <div class="col-sm-6">
@@ -932,15 +998,29 @@
       {/if}
 
       <!-- Contributions (every type except inherited), matching the main account card -->
-      {#if draftAccount.type !== "inherited_pretax" && draftAccount.type !== "inherited_roth"}
+      {#if !isInheritedType(draftAccount.type)}
         {@const ownerIsSpouse = married && draftAccount.owner === "spouse"}
-        {@const oneTime = isOneTime(draftAccount.contrib_freq)}
+        {@const allowEmployer = supportsEmployerContrib(draftAccount.type)}
+        {@const employeeAmt = Number(draftAccount.contrib_amount) || 0}
+        {@const employerAmt = allowEmployer
+          ? Number(draftAccount.employer_contrib_amount) || 0
+          : 0}
+        {@const hasAny = employeeAmt > 0 || employerAmt > 0}
+        {@const empOneTime = isOneTime(draftAccount.contrib_freq)}
+        {@const erOneTime = isOneTime(
+          draftAccount.employer_contrib_freq || "annual",
+        )}
+        {@const hasRecurring =
+          (employeeAmt > 0 && !empOneTime) || (employerAmt > 0 && !erOneTime)}
+        {@const onlyOneTime = hasAny && !hasRecurring}
         {@const atFirstDeath =
-          oneTime && draftAccount.contrib_end_age_type === "first_death"}
+          onlyOneTime && draftAccount.contrib_end_age_type === "first_death"}
         <div class="row g-3 mb-3">
           <div class="col-sm-6">
             <label for="int_acc_contrib" class="form-label small fw-semibold"
-              >Future Contributions ($)</label
+              >{allowEmployer
+                ? "Future Employee Contributions ($)"
+                : "Future Contributions ($)"}</label
             >
             <div class="input-group input-group-sm">
               <span class="input-group-text">$</span>
@@ -967,9 +1047,80 @@
           </div>
         </div>
 
-        {#if (Number(draftAccount.contrib_amount) || 0) > 0}
+        {#if allowEmployer}
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label
+                for="int_acc_employer_contrib"
+                class="form-label small fw-semibold"
+                >Future Employer Contributions ($)</label
+              >
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">$</span>
+                <MoneyInput
+                  id="int_acc_employer_contrib"
+                  class="form-control"
+                  bind:value={draftAccount.employer_contrib_amount}
+                />
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <label
+                for="int_acc_employer_freq"
+                class="form-label small fw-semibold"
+                >Employer Contribution Frequency</label
+              >
+              <select
+                class="form-select form-select-sm"
+                id="int_acc_employer_freq"
+                value={draftAccount.employer_contrib_freq || "annual"}
+                onchange={(e) => {
+                  if (draftAccount) {
+                    draftAccount.employer_contrib_freq = (
+                      e.currentTarget as HTMLSelectElement
+                    ).value;
+                  }
+                }}
+              >
+                <option value="annual">Annual</option>
+                <option value="monthly">Monthly</option>
+                <option value="one-time">One-Time</option>
+              </select>
+            </div>
+          </div>
+
+          {#if draftAccount.type === "roth"}
+            <div class="form-check form-switch ps-5 mb-3">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="int_acc_employer_is_roth"
+                checked={Boolean(draftAccount.employer_contrib_is_roth)}
+                onchange={(e) => {
+                  if (draftAccount) {
+                    draftAccount.employer_contrib_is_roth = (
+                      e.currentTarget as HTMLInputElement
+                    ).checked;
+                  }
+                }}
+              />
+              <label
+                class="form-check-label small fw-semibold"
+                for="int_acc_employer_is_roth"
+              >
+                Employer Contributions Are Roth (SECURE 2.0)
+              </label>
+              <div class="form-text small">
+                Leave off to treat employer contributions as Pre-Tax (default);
+                turn on only if treated as Roth.
+              </div>
+            </div>
+          {/if}
+        {/if}
+
+        {#if hasAny}
           <div class="row g-3 mb-3 align-items-end">
-            {#if oneTime && married}
+            {#if onlyOneTime && married}
               <div class="col-sm-7">
                 <label
                   for="int_acc_onetime_when"
@@ -995,7 +1146,9 @@
             {#if !atFirstDeath}
               <div class="col-sm-5">
                 <label for="int_acc_start" class="form-label small fw-semibold">
-                  {oneTime ? "Contribution made at" : "Contributions start at"}
+                  {onlyOneTime
+                    ? "Contribution made at"
+                    : "Contributions start at"}
                   {married ? `${nameOf(ownerIsSpouse)}'s` : "your"} age
                 </label>
                 <input
@@ -1011,7 +1164,7 @@
             {/if}
           </div>
 
-          {#if !oneTime}
+          {#if hasRecurring}
             <div class="row g-3 mb-3 align-items-end">
               <div class="col-sm-7">
                 <label
@@ -1082,7 +1235,7 @@
               class="form-check-label small fw-semibold"
               for="int_acc_adj_inf"
             >
-              {oneTime
+              {onlyOneTime
                 ? "Express the contribution in today's dollars (adjust for inflation)"
                 : "Adjust contributions annually for inflation (Recommended)"}
             </label>

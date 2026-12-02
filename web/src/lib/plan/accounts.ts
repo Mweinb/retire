@@ -2,6 +2,7 @@
 // in core/forms.py). The engine reads the aggregates (pretax_assets, roth_assets, ...);
 // the UI edits the account list.
 import { pyBool, pyFloat } from '../engine/py';
+import { isPretaxType, isRothType, supportsEmployerContrib } from './accountCard';
 import { getBool, getInt } from './coerce';
 import { get, type Obj } from './pyutil';
 import type { Account, FlatAssets } from './types';
@@ -27,7 +28,8 @@ export function flatAssetsToAccounts(data: Obj, isMarried: boolean): Account[] {
     if (owner === 'spouse' && !isMarried) continue;
     const ac: Obj = get(data, `${prefix}_assets`, {});
     if (!pyBool(ac)) continue;
-    if (get(ac, 'present_balance', 0) <= 0 && get(ac, 'contrib_amount', 0) <= 0) continue;
+    if (get(ac, 'present_balance', 0) <= 0 && get(ac, 'contrib_amount', 0) <= 0 && get(ac, 'employer_contrib_amount', 0) <= 0) continue;
+    const hasEmp = 'employer_contrib_amount' in ac || 'employer_contrib_freq' in ac || 'employer_contrib_is_roth' in ac;
     accounts.push({
       name: `${owner === 'spouse' ? 'Spouse ' : ''}${atype.toUpperCase()} Account`,
       type: atype,
@@ -35,6 +37,11 @@ export function flatAssetsToAccounts(data: Obj, isMarried: boolean): Account[] {
       balance: get(ac, 'present_balance', 0.0),
       contrib_amount: get(ac, 'contrib_amount', 0.0),
       contrib_freq: get(ac, 'contrib_freq', 'annual'),
+      ...(hasEmp ? {
+        employer_contrib_amount: get(ac, 'employer_contrib_amount', 0.0),
+        employer_contrib_freq: get(ac, 'employer_contrib_freq', 'annual'),
+        employer_contrib_is_roth: get(ac, 'employer_contrib_is_roth', false),
+      } : {}),
       contrib_start_age: get(ac, 'contrib_start_age', 60),
       contrib_end_age_type: get(ac, 'contrib_end_age_type', 'retirement'),
       contrib_end_age_specified: get(ac, 'contrib_end_age_specified', 65),
@@ -88,23 +95,43 @@ export function aggregateAccounts(
     const atype = get(acc, 'type', 'pretax');
     const owner = isMarried ? get(acc, 'owner', 'user') : 'user';
     let key: string;
-    if (atype === 'pretax') key = owner === 'spouse' ? 'spouse_pretax' : 'pretax';
+    if (isPretaxType(atype)) key = owner === 'spouse' ? 'spouse_pretax' : 'pretax';
     else if (atype === 'inherited_pretax') key = owner === 'spouse' ? 'spouse_inherited_pretax' : 'inherited_pretax';
     else if (atype === 'hsa') key = owner === 'spouse' ? 'spouse_hsa' : 'hsa';
-    else if (atype === 'roth') key = 'roth';
+    else if (isRothType(atype)) key = 'roth';
     else if (atype === 'inherited_roth') key = owner === 'spouse' ? 'spouse_inherited_roth' : 'inherited_roth';
     else key = 'taxable';
     grouped[key].push(acc);
   }
 
   const f = (a: Obj, k: string, d: number) => pyFloat(get(a, k, d));
+  const annualOf = (a: Obj, amtKey: string, freqKey: string) =>
+    get(a, freqKey) === 'monthly' ? f(a, amtKey, 0.0) * 12.0 : f(a, amtKey, 0.0);
+  const routedPretaxEmp: Record<'pretax' | 'spouse_pretax', Account[]> = { pretax: [], spouse_pretax: [] };
+  for (const acc of grouped.roth) {
+    if (get(acc, 'type', 'roth') !== 'roth' || pyBool(get(acc, 'employer_contrib_is_roth', false))) continue;
+    if (f(acc, 'employer_contrib_amount', 0.0) <= 0.0) continue;
+    const owner = isMarried ? get(acc, 'owner', 'user') : 'user';
+    routedPretaxEmp[owner === 'spouse' ? 'spouse_pretax' : 'pretax'].push(acc);
+  }
+
   const result: Record<string, FlatAssets> = {};
   for (const [key, list] of Object.entries(grouped)) {
     const base: Obj = { ...assetMap[key] };
+    const routed = key === 'pretax' || key === 'spouse_pretax' ? routedPretaxEmp[key] : [];
+    const routedAnnual = routed.map((a) => annualOf(a, 'employer_contrib_amount', 'employer_contrib_freq'));
+    const routedTotal = sum(routedAnnual);
+
     if (list.length) {
       base.present_balance = sum(list.map((a) => f(a, 'balance', 0.0)));
-      const annual = list.map((a) => (get(a, 'contrib_freq') === 'monthly' ? f(a, 'contrib_amount', 0.0) * 12.0 : f(a, 'contrib_amount', 0.0)));
-      base.contrib_amount = sum(annual);
+      const annual = list.map((a) => {
+        const emp = annualOf(a, 'contrib_amount', 'contrib_freq');
+        const t = get(a, 'type', 'pretax');
+        if (!supportsEmployerContrib(t)) return emp;
+        if (t === 'roth' && !pyBool(get(a, 'employer_contrib_is_roth', false))) return emp;
+        return emp + annualOf(a, 'employer_contrib_amount', 'employer_contrib_freq');
+      });
+      base.contrib_amount = sum(annual) + routedTotal;
       base.contrib_freq = 'annual';
 
       const totalBal = sum(list.map((a) => Math.max(0.0, f(a, 'balance', 0.0))));
@@ -140,6 +167,17 @@ export function aggregateAccounts(
         base.distribution_strategy = get(primary, 'distribution_strategy', 'rmd_only');
       }
       base.accounts = list;
+    } else if (routedTotal > 0) {
+      // Leave base.contrib_amount as 0.0 when no standalone pre-tax accounts exist:
+      // inputs.ts adds roth.routedPretaxUser/Spouse directly from the Roth accounts, and
+      // setting base.contrib_amount here would double-count when pretax_assets.accounts is empty.
+      base.return_mean = sum(routed.map((a, i) => f(a, 'return_mean', 6.0) * routedAnnual[i])) / routedTotal;
+      base.return_std = sum(routed.map((a, i) => f(a, 'return_std', 10.0) * routedAnnual[i])) / routedTotal;
+      const primary = routed[0];
+      base.contrib_start_age = get(primary, 'contrib_start_age', base.contrib_start_age);
+      base.contrib_end_age_type = get(primary, 'contrib_end_age_type', base.contrib_end_age_type);
+      base.contrib_end_age_specified = get(primary, 'contrib_end_age_specified', base.contrib_end_age_specified);
+      base.contrib_adjust_inflation = getBool(get(primary, 'contrib_adjust_inflation', true));
     }
     result[`${key}_assets`] = base;
   }

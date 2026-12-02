@@ -3,8 +3,8 @@
 <script lang="ts">
   import { formatMoney } from '../../app/format';
   import {
-    ACCOUNT_TYPE_OPTIONS, cardAccount, endAgeIsSpecified, isInheritedType, type People, setAccountOwner, VOLATILITY_PRESETS,
-    type Volatility, volatilityChoice, yearAtAge,
+    ACCOUNT_TYPE_OPTIONS, cardAccount, endAgeIsSpecified, isInheritedType, isPretaxType, isRothType, type People,
+    setAccountOwner, supportsEmployerContrib, VOLATILITY_PRESETS, type Volatility, volatilityChoice, yearAtAge,
   } from '../../plan/accountCard';
   import type { Account } from '../../plan/types';
   import HelpPopover from '../shared/HelpPopover.svelte';
@@ -55,6 +55,9 @@
   const [getBalance, setBalance] = field('balance');
   const [getContrib, setContrib] = field('contrib_amount');
   const [getFreq, setFreq] = field('contrib_freq');
+  const [getEmpContrib, setEmpContrib] = field('employer_contrib_amount');
+  const [getEmpFreq, setEmpFreq] = field('employer_contrib_freq');
+  const [getEmpIsRoth, setEmpIsRoth] = field('employer_contrib_is_roth');
   const [getStart, setStart] = field('contrib_start_age');
   const [getEndType, setEndType] = field('contrib_end_age_type');
   const [getEndSpec, setEndSpec] = field('contrib_end_age_specified');
@@ -101,8 +104,8 @@
   const passedRbd = $derived(view.type === 'inherited_pretax' && !!view.decedent_passed_rbd);
 
   const taxBucket = $derived.by(() => {
-    if (view.type === 'roth') return { key: 'roth', label: 'Tax-Free Growth', icon: 'fa-gem' };
-    if (view.type === 'pretax') return { key: 'pretax', label: 'Tax-Deferred', icon: 'fa-hourglass-half' };
+    if (isRothType(view.type)) return { key: 'roth', label: 'Tax-Free Growth', icon: 'fa-gem' };
+    if (isPretaxType(view.type)) return { key: 'pretax', label: 'Tax-Deferred', icon: 'fa-hourglass-half' };
     if (view.type === 'taxable') return { key: 'taxable', label: 'Taxable', icon: 'fa-coins' };
     if (view.type === 'hsa') return { key: 'hsa', label: 'Triple Tax-Advantaged', icon: 'fa-heart-pulse' };
     if (view.type === 'inherited_roth') return { key: 'inherited', label: 'Inherited Roth', icon: 'fa-clock-rotate-left' };
@@ -129,7 +132,7 @@
           </div>
         </div>
         <input type="text" id="{uid}-name" class={['form-control form-control-sm fw-bold text-primary account-name-input', duplicateName && 'is-invalid']}
-          bind:value={getName, setName} placeholder="e.g. Primary 401(k), Roth IRA" required />
+          bind:value={getName, setName} placeholder="e.g. Primary 401(k), Roth IRA, SIMPLE IRA" required />
         {#if duplicateName}
           <div class="invalid-feedback small fw-semibold d-block">Account name "{duplicateName}" is used by multiple accounts. Each account must have a unique name.</div>
         {/if}
@@ -168,9 +171,12 @@
     </div>
 
     {#if !inherited}
+      {@const employerEligible = supportsEmployerContrib(view.type)}
       <div class="row g-2 mb-3">
         <div class="col-7">
-          <label class="form-label small fw-bold mb-1" for="{uid}-contrib">Future Contributions</label>
+          <label class="form-label small fw-bold mb-1" for="{uid}-contrib">
+            {employerEligible ? 'Future Employee Contributions' : 'Future Contributions'}
+          </label>
           <MoneyInput id="{uid}-contrib" class="form-control currency-input" dollarSign bind:value={getContrib, setContrib} />
         </div>
         <div class="col-5">
@@ -182,6 +188,36 @@
           </select>
         </div>
       </div>
+
+      {#if employerEligible}
+        <div class="row g-2 mb-3">
+          <div class="col-7">
+            <label class="form-label small fw-bold mb-1" for="{uid}-employer-contrib">Future Employer Contributions</label>
+            <MoneyInput id="{uid}-employer-contrib" class="form-control currency-input acc-employer-contrib" dollarSign bind:value={getEmpContrib, setEmpContrib} />
+          </div>
+          <div class="col-5">
+            <label class="form-label small fw-bold mb-1" for="{uid}-employer-frequency">Frequency</label>
+            <select class="form-select form-select-sm acc-employer-freq" id="{uid}-employer-frequency" bind:value={getEmpFreq, setEmpFreq}>
+              <option value="annual">Annual</option>
+              <option value="monthly">Monthly</option>
+              <option value="one-time">One-Time</option>
+            </select>
+          </div>
+        </div>
+
+        {#if view.type === 'roth'}
+          <div class="form-check form-switch mb-3 ps-5 acc-employer-roth-group">
+            <input class="form-check-input acc-employer-is-roth" type="checkbox" id="{uid}-employer-is-roth" bind:checked={getEmpIsRoth, setEmpIsRoth} />
+            <label class="form-check-label small fw-semibold d-inline-flex align-items-center" for="{uid}-employer-is-roth">
+              <span>Employer Contributions Are Roth (SECURE 2.0)</span>
+              <HelpPopover
+                title="Employer Contribution Tax Treatment"
+                content="By default (unchecked), employer matching or nonelective contributions to a Roth workplace plan are modeled as Pre-Tax (tax-deferred growth, taxed as ordinary income on withdrawal, and subject to RMDs). Turn this on only if your employer plan lets you elect Roth employer contributions (tax-free growth and withdrawals)."
+              />
+            </label>
+          </div>
+        {/if}
+      {/if}
 
       <div class="row g-2 mb-3 align-items-start">
         <div class="col-6">

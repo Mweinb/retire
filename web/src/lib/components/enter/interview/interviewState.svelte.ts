@@ -20,7 +20,7 @@ export const ALL_QUESTIONS: QuestionMeta[] = [
   { id: 'life_insurance', stage: 1, title: 'Life Insurance Protection', defaultDescription: 'No life insurance policies' },
 
   // Stage 2
-  { id: 'accounts_workplace', stage: 2, title: 'Workplace Retirement Plans (401k/403b/TSP)', defaultDescription: 'No workplace accounts added' },
+  { id: 'accounts_workplace', stage: 2, title: 'Workplace Retirement Plans (401k/403b/TSP/SIMPLE IRA)', defaultDescription: 'No workplace accounts added' },
   { id: 'accounts_ira', stage: 2, title: 'Individual Retirement Accounts (IRAs)', defaultDescription: 'No IRAs added' },
   { id: 'accounts_taxable', stage: 2, title: 'Taxable Investment & Brokerage Accounts', defaultDescription: 'No taxable accounts added' },
   { id: 'accounts_hsa', stage: 2, title: 'Health Savings Accounts (HSAs)', defaultDescription: 'No HSA added' },

@@ -442,4 +442,54 @@ describe('BalanceSheetTests', () => {
     expect(updated.categories.pretax.accounts[0].values['2025-12-31']).toBe(500000.0);
     expect(updated.categories.pretax.accounts[0].values['2026-10-28']).toBe(560000.0);
   });
+
+  it('maps pretax_ira/roth_ira categories and preserves employer contribution fields on sync', () => {
+    const accounts = [
+      {
+        id: 'acc_trad_ira',
+        name: 'My Traditional IRA',
+        type: 'pretax_ira',
+        balance: 25000,
+        contrib_amount: 7000,
+      },
+      {
+        id: 'acc_roth_401k',
+        name: 'Workplace Roth 401k',
+        type: 'roth',
+        balance: 50000,
+        contrib_amount: 10000,
+        employer_contrib_amount: 4000,
+        employer_contrib_freq: 'monthly',
+        employer_contrib_is_roth: true,
+      },
+      {
+        id: 'acc_roth_ira',
+        name: 'My Roth IRA',
+        type: 'roth_ira',
+        balance: 15000,
+        contrib_amount: 7000,
+      },
+    ];
+    const bs = buildDefaultBalanceSheet(accounts, 2026, null, '2026-01-15');
+    expect(bs.categories.pretax.accounts.map((a: any) => a.name)).toEqual(['My Traditional IRA']);
+    expect(bs.categories.roth.accounts.map((a: any) => a.name)).toEqual(['Workplace Roth 401k', 'My Roth IRA']);
+    const syncedRoth = bs.categories.roth.accounts.find((a: any) => a.name === 'Workplace Roth 401k');
+    expect(syncedRoth).toMatchObject({
+      employer_contrib_amount: 4000,
+      employer_contrib_freq: 'monthly',
+      employer_contrib_is_roth: true,
+    });
+
+    const syncedBack = syncAccountsToBalanceSheet(
+      bs,
+      [{ ...accounts[1], id: syncedRoth.id, balance: 55000, employer_contrib_amount: 4500 }],
+      2026,
+      '2026-02-01',
+    );
+    expect(syncedBack.categories.roth.accounts.find((a: any) => a.id === syncedRoth.id)).toMatchObject({
+      employer_contrib_amount: 4500,
+      employer_contrib_freq: 'monthly',
+      employer_contrib_is_roth: true,
+    });
+  });
 });
