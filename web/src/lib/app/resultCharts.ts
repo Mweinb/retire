@@ -275,9 +275,11 @@ export function milestonesList(r: Results): Milestone[] {
   const userDeathAge = int(plan.user_age_death ?? r.user_age_death);
   const spouseDeathAge = isMarried ? int(plan.spouse_age_death ?? r.spouse_age_death) : null;
   const ss = plan.social_security || {};
-  const userSsAge = (ss.user_future_entitled ?? ss.user_entitled ?? true) && !ss.user_receiving
+  const uAmt = Number(ss.user_amount ?? r.social_security?.user_amount ?? 0);
+  const spAmt = Number(ss.spouse_amount ?? r.social_security?.spouse_amount ?? 0);
+  const userSsAge = (ss.user_future_entitled ?? ss.user_entitled ?? true) && !ss.user_receiving && uAmt > 0
     ? int(ss.user_start_age || r.social_security?.user_start_age || 67) : null;
-  const spouseSsAge = isMarried && (ss.spouse_future_entitled ?? ss.spouse_entitled ?? false) && !ss.spouse_receiving
+  const spouseSsAge = isMarried && (ss.spouse_future_entitled ?? ss.spouse_entitled ?? false) && !ss.spouse_receiving && spAmt > 0
     ? int(ss.spouse_start_age || r.social_security?.spouse_start_age || 67) : null;
 
   const registered = new Set<string>();

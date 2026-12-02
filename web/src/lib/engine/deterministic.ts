@@ -394,7 +394,7 @@ export function simulateStep(p: StepParams): StepResult {
     const uStart = pyInt(get(ssData, 'user_start_age', 67));
     const spStart = pyInt(get(ssData, 'spouse_start_age', 67));
 
-    let uAmt = pyFloat(get(ssData, 'user_amount', 2500.0));
+    let uAmt = pyFloat(get(ssData, 'user_amount', 0.0));
     if (get(ssData, 'user_freq', 'monthly') === 'monthly') uAmt *= 12.0;
     const uSsInf = uEntitled ? uAmt * inflPow(t) : 0.0;
 
@@ -819,9 +819,11 @@ export function runDeterministic(plan: Dict): Dict[] {
   const married = pyBool(get(inputs, 'is_married'));
   const uReceiving = pyBool(get(ss, 'user_receiving', false));
   const uFutureEntitled = pyBool(get(ss, 'user_future_entitled', get(ss, 'user_entitled', true)));
+  const uAmt = pyFloat(get(ss, 'user_amount', 0.0));
   const uStartAge = pyInt(get(ss, 'user_start_age', 67));
   const spReceiving = married ? pyBool(get(ss, 'spouse_receiving', false)) : false;
   const spFutureEntitled = married ? pyBool(get(ss, 'spouse_future_entitled', get(ss, 'spouse_entitled', false))) : false;
+  const spAmt = married ? pyFloat(get(ss, 'spouse_amount', 0.0)) : 0.0;
   const spStartAge = married ? pyInt(get(ss, 'spouse_start_age', 67)) : 67;
 
   const userInhDeath = get(inputs.inherited_pretax_data, 'death_year') || get(inputs.inherited_roth_data, 'death_year');
@@ -839,8 +841,8 @@ export function runDeterministic(plan: Dict): Dict[] {
     const milestones: string[] = [];
     if (userAlive && userAgeT === inputs.user_ret_age) milestones.push(`You Retire (${userAgeT})`);
     if (spouseAlive && spouseAgeT === inputs.spouse_ret_age) milestones.push(`Spouse Retires (${spouseAgeT})`);
-    if (userAlive && uFutureEntitled && !uReceiving && userAgeT === uStartAge) milestones.push(`You Claim SS (${userAgeT})`);
-    if (spouseAlive && spFutureEntitled && !spReceiving && married && spouseAgeT === spStartAge) {
+    if (userAlive && uFutureEntitled && !uReceiving && uAmt > 0 && userAgeT === uStartAge) milestones.push(`You Claim SS (${userAgeT})`);
+    if (spouseAlive && spFutureEntitled && !spReceiving && married && spAmt > 0 && spouseAgeT === spStartAge) {
       milestones.push(`Spouse Claims SS (${spouseAgeT})`);
     }
     if (userAlive && userAgeT === inputs.user_rmd_start_age) milestones.push(`Your RMDs Start (${userAgeT})`);

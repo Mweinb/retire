@@ -40,7 +40,7 @@
     if (val && plan.social_security && !plan.social_security.spouse_receiving && !plan.social_security.spouse_future_entitled && !plan.social_security.spouse_amount) {
       plan.social_security.spouse_future_entitled = true;
       plan.social_security.spouse_entitled = true;
-      plan.social_security.spouse_amount = 1500;
+      plan.social_security.spouse_amount = 0;
     }
   }
 

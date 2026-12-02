@@ -33,8 +33,8 @@ export const ALL_QUESTIONS: QuestionMeta[] = [
   { id: 'spending_milestones', stage: 3, title: 'Milestone & Irregular Expenses', defaultDescription: 'No milestone expenses added' },
 
   // Stage 4
-  { id: 'income_user_ss', stage: 4, title: 'Your Social Security', defaultDescription: 'Claim at 67, $2,000 / month' },
-  { id: 'income_spouse_ss', stage: 4, title: "Spouse's Social Security", defaultDescription: 'Claim at 67, $1,500 / month' },
+  { id: 'income_user_ss', stage: 4, title: 'Your Social Security', defaultDescription: '$0 / month' },
+  { id: 'income_spouse_ss', stage: 4, title: "Spouse's Social Security", defaultDescription: '$0 / month' },
   { id: 'income_streams', stage: 4, title: 'Pensions, Annuities & Other Income', defaultDescription: 'No extra income streams added' },
 
   // Stage 5
@@ -259,19 +259,19 @@ export class InterviewState {
       case 'income_user_ss':
         plan.social_security ??= {};
         plan.social_security.user_receiving ??= false;
-        plan.social_security.user_future_entitled ??= true;
-        plan.social_security.user_entitled ??= true;
+        plan.social_security.user_future_entitled ??= !plan.social_security.user_receiving;
+        plan.social_security.user_entitled ??= !!(plan.social_security.user_receiving || plan.social_security.user_future_entitled);
         plan.social_security.user_start_age ??= 67;
-        plan.social_security.user_amount = Number(plan.social_security.user_amount) || 2000;
+        plan.social_security.user_amount = Number(plan.social_security.user_amount) || 0;
         plan.social_security.user_freq ||= 'monthly';
         break;
       case 'income_spouse_ss':
         plan.social_security ??= {};
         plan.social_security.spouse_receiving ??= false;
-        plan.social_security.spouse_future_entitled = true;
-        plan.social_security.spouse_entitled = true;
+        plan.social_security.spouse_future_entitled ??= !plan.social_security.spouse_receiving;
+        plan.social_security.spouse_entitled ??= !!(plan.social_security.spouse_receiving || plan.social_security.spouse_future_entitled);
         plan.social_security.spouse_start_age ??= 67;
-        plan.social_security.spouse_amount = Number(plan.social_security.spouse_amount) || 1500;
+        plan.social_security.spouse_amount = Number(plan.social_security.spouse_amount) || 0;
         plan.social_security.spouse_freq ||= 'monthly';
         break;
       case 'gateway_advanced':

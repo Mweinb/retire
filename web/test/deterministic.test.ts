@@ -70,3 +70,38 @@ describe('deterministic contribution routing parity', () => {
     expect(nbRoth.c_roth[0]).toBe(detRoth[0].contribs.roth);
   });
 });
+
+describe('Social Security zero defaults', () => {
+  it('produces $0 SS income and no Claim SS milestone when social_security or user_amount is omitted', () => {
+    const basePlan = {
+      user_age: 65,
+      user_retirement_age: 65,
+      user_age_death: 70,
+      is_married: false,
+      current_year: 2026,
+      desired_spending: 40000,
+      inflation_rate: 0,
+      pretax_assets: { present_balance: 500000, return_mean: 5, return_std: 8 },
+    };
+    const rows = runDeterministic(basePlan);
+    expect(rows.every((r) => !('Your Social Security' in r.income_breakdown))).toBe(true);
+    expect(rows.every((r) => !r.milestones.some((m: string) => m.includes('Claim SS')))).toBe(true);
+
+    const rowsZero = runDeterministic({
+      ...basePlan,
+      is_married: true,
+      spouse_age: 65,
+      spouse_retirement_age: 65,
+      spouse_age_death: 70,
+      social_security: {
+        user_future_entitled: true,
+        user_amount: 0,
+        user_start_age: 67,
+        spouse_future_entitled: true,
+        spouse_amount: 0,
+        spouse_start_age: 67,
+      },
+    });
+    expect(rowsZero.every((r) => !r.milestones.some((m: string) => m.includes('SS')))).toBe(true);
+  });
+});

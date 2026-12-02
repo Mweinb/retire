@@ -882,7 +882,7 @@ export function prepareNumbaInputs(
   const uReceiving = pyBool(get(ss, 'user_receiving', false));
   const uFutureEntitled = pyBool(get(ss, 'user_future_entitled', get(ss, 'user_entitled', true)));
   const uEntitled = uReceiving || uFutureEntitled;
-  const uAmt = pyFloat(get(ss, 'user_amount', 2500.0));
+  const uAmt = pyFloat(get(ss, 'user_amount', 0.0));
   const uFreq = get(ss, 'user_freq', 'monthly');
   const uStartAge = pyInt(get(ss, 'user_start_age', 67));
   const spReceiving = isMarried ? pyBool(get(ss, 'spouse_receiving', false)) : false;

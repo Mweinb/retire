@@ -153,4 +153,22 @@ describe('employee/employer contributions and IRA types', () => {
       roth: 11000,
     });
   });
+
+  it('defaults omitted social_security user_amount to 0 in prepareNumbaInputs', () => {
+    const rawPlan = {
+      user_age: 62,
+      user_retirement_age: 65,
+      user_age_death: 75,
+      is_married: false,
+      current_year: 2026,
+      desired_spending: 40000,
+      inflation_rate: 0,
+      pretax_assets: { present_balance: 500000, return_mean: 5, return_std: 8 },
+    };
+    const nbNoBlock = prepareNumbaInputs(extractSimInputs(rawPlan));
+    expect(Array.from(nbNoBlock.inc_ss_arr).every((v) => v === 0)).toBe(true);
+
+    const nbEmptyBlock = prepareNumbaInputs(extractSimInputs({ ...rawPlan, social_security: {} }));
+    expect(Array.from(nbEmptyBlock.inc_ss_arr).every((v) => v === 0)).toBe(true);
+  });
 });

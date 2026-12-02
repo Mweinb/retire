@@ -12,7 +12,9 @@ import Stage3Spending from '../../src/lib/components/enter/interview/Stage3Spend
 import Stage4Income from '../../src/lib/components/enter/interview/Stage4Income.svelte';
 import Stage5NetWorth from '../../src/lib/components/enter/interview/Stage5NetWorth.svelte';
 import Stage6Review from '../../src/lib/components/enter/interview/Stage6Review.svelte';
+import SkippedDrawer from '../../src/lib/components/enter/interview/SkippedDrawer.svelte';
 import IncomeTab from '../../src/lib/components/enter/IncomeTab.svelte';
+import { getDefaultData } from '../../src/lib/plan/defaults';
 import type { Plan } from '../../src/lib/plan/types';
 import { todayIso } from '../../src/lib/plan/pyutil';
 
@@ -2178,6 +2180,71 @@ describe('Stage 5 Guided Walkthrough Fixes (Emergency Fund & Savings Goals)', ()
     flushSync();
     expect(rHsa.container.querySelector('#int_acc_employer_contrib')).not.toBeNull();
     expect(rHsa.container.querySelector('#int_acc_employer_is_roth')).toBeNull();
+    cleanup();
+  });
+
+  it('keeps spouse Social Security amount at 0 when toggling Married in Stage 1', async () => {
+    const wizard = new InterviewState();
+    wizard.goTo('is_married');
+    const plan = getDefaultData('2026-01-15');
+
+    const r = render(Stage1Household, { wizard, plan });
+    const marriedBtn = Array.from(r.container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Married / Couple')
+    );
+    expect(marriedBtn).toBeDefined();
+
+    await fireEvent.click(marriedBtn!);
+    flushSync();
+
+    expect(plan.is_married).toBe(true);
+    expect(plan.social_security?.spouse_future_entitled).toBe(true);
+    expect(plan.social_security?.spouse_entitled).toBe(true);
+    expect(plan.social_security?.spouse_amount).toBe(0);
+    cleanup();
+  });
+
+  it('defaults skipped Social Security questions to $0 and reflects $0 in SkippedDrawer and Stage 6 Review', () => {
+    const wizard = new InterviewState();
+    const plan = getDefaultData('2026-01-15');
+    plan.is_married = true;
+
+    wizard.goTo('income_user_ss');
+    wizard.applyDefaultAndSkip('income_user_ss', plan);
+    expect(plan.social_security?.user_amount).toBe(0);
+    expect(plan.social_security?.user_future_entitled).toBe(true);
+
+    wizard.applyDefaultAndSkip('income_spouse_ss', plan);
+    expect(plan.social_security?.spouse_amount).toBe(0);
+    expect(plan.social_security?.spouse_future_entitled).toBe(false);
+
+    // Unset spouse SS flags default to future-entitled with $0 amount
+    const planUnset: Plan = { is_married: true };
+    wizard.applySafeDefault('income_spouse_ss', planUnset);
+    expect(planUnset.social_security?.spouse_receiving).toBe(false);
+    expect(planUnset.social_security?.spouse_future_entitled).toBe(true);
+    expect(planUnset.social_security?.spouse_amount).toBe(0);
+
+    const planExplicit: Plan = {
+      is_married: true,
+      social_security: { spouse_receiving: true, spouse_future_entitled: false, spouse_entitled: true, spouse_amount: 0 },
+    };
+    wizard.applySafeDefault('income_spouse_ss', planExplicit);
+    expect(planExplicit.social_security?.spouse_receiving).toBe(true);
+    expect(planExplicit.social_security?.spouse_future_entitled).toBe(false);
+    expect(planExplicit.social_security?.spouse_amount).toBe(0);
+
+    const drawer = render(SkippedDrawer, { wizard, plan, open: true, onClose: () => { } });
+    expect(drawer.container.textContent).toContain('$0 / month');
+    expect(drawer.container.textContent).not.toContain('$2,000');
+    expect(drawer.container.textContent).not.toContain('$1,500');
+    cleanup();
+
+    const review = render(Stage6Review, { wizard, plan, onRun: () => { }, onClose: () => { } });
+    expect(review.container.textContent).toContain('$0/mo');
+    expect(review.container.textContent).toContain('$0 Social Security income');
+    expect(review.container.textContent).not.toContain('Social Security modeled');
+    expect(review.container.textContent).not.toContain('Claiming at age 67');
     cleanup();
   });
 });

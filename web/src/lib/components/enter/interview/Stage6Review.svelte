@@ -121,26 +121,26 @@
         <div class="col-sm-6">
           <div class="p-3 bg-white border rounded-3 h-100">
             <div class="text-muted small fw-semibold text-uppercase mb-1">Social Security & Income</div>
-            <div class="fw-bold text-dark fs-6">
-              {#if plan.social_security?.user_receiving || plan.social_security?.user_future_entitled}
-                {#if plan.social_security?.user_amount}
-                  {formatMoney(Number(plan.social_security.user_amount))}/mo
-                {:else}
-                  Social Security modeled
-                {/if}
+            {#if plan.social_security?.user_receiving || plan.social_security?.user_future_entitled}
+              {#if (Number(plan.social_security?.user_amount) || 0) > 0}
+                <div class="fw-bold text-dark fs-6">
+                  {formatMoney(Number(plan.social_security?.user_amount))}/mo
+                </div>
+                <div class="small text-secondary">
+                  {#if plan.social_security?.user_receiving}
+                    Currently receiving payments
+                  {:else}
+                    Claiming at age {plan.social_security?.user_start_age ?? 67}
+                  {/if}
+                </div>
               {:else}
-                Not eligible for Social Security
+                <div class="fw-bold text-dark fs-6">$0/mo</div>
+                <div class="small text-secondary">$0 Social Security income</div>
               {/if}
-            </div>
-            <div class="small text-secondary">
-              {#if plan.social_security?.user_receiving}
-                Currently receiving payments
-              {:else if plan.social_security?.user_future_entitled}
-                Claiming at age {plan.social_security?.user_start_age ?? 67}
-              {:else}
-                $0 Social Security income
-              {/if}
-            </div>
+            {:else}
+              <div class="fw-bold text-dark fs-6">Not eligible for Social Security</div>
+              <div class="small text-secondary">$0 Social Security income</div>
+            {/if}
             {#if (plan.income_sources ?? []).length > 0}
               <div class="small text-muted mt-1">{plan.income_sources?.length} additional income stream(s)</div>
             {/if}

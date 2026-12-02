@@ -122,4 +122,23 @@ describe('chart data', () => {
     expect(list.find((m) => m.label.startsWith('⌛ Final Year'))?.age).toBe(r.user_age_death);
     expect(list.some((m) => m.label.startsWith('🏁 Spouse Retires'))).toBe(true);
   });
+
+  it('omits Social Security milestone markers when SS benefit amounts are 0', () => {
+    const r = structuredClone(fixtureResults('sept27'));
+    r.det_rows.forEach((row: any) => {
+      row.milestones = (row.milestones || []).filter((m: string) => !m.toLowerCase().includes('ss'));
+    });
+    r.plan_data_json.social_security = {
+      ...r.plan_data_json.social_security,
+      user_receiving: false,
+      user_future_entitled: true,
+      user_amount: 0,
+      spouse_receiving: false,
+      spouse_future_entitled: true,
+      spouse_amount: 0,
+    };
+    r.social_security = { ...r.plan_data_json.social_security };
+    const list = milestonesList(r);
+    expect(list.some((m) => m.label.includes('SS'))).toBe(false);
+  });
 });
