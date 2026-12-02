@@ -1,5 +1,6 @@
 // Importing a plan file: import_plan_data in core/views.py.
 import { pyBool, pyFloat } from '../engine/py';
+import { allOtherAccountNames, uniqueDefaultName } from './accountCard';
 import { aggregateAccounts, flatAssetsToAccounts } from './accounts';
 import { buildDefaultBalanceSheet, parseBalanceSheet, syncAccountsToBalanceSheet, syncBalanceSheetToAccounts } from './balanceSheet';
 import { buildDefaultRebalancing, parseRebalancing } from './defaults';
@@ -40,7 +41,7 @@ export function completeImport(data: Obj, today = todayIso()): void {
   if (!hasTaxable && (hasPols || hasLegacy)) {
     data.accounts ??= [];
     data.accounts.push({
-      name: 'Taxable Brokerage (Life Insurance Proceeds)',
+      name: uniqueDefaultName('Taxable Brokerage (Life Insurance Proceeds)', allOtherAccountNames(data as Plan)),
       type: 'taxable',
       owner: 'user',
       balance: 0.0,

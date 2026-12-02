@@ -4,6 +4,8 @@
   import MoneyInput from "../../shared/MoneyInput.svelte";
   import PercentInput from "../../shared/PercentInput.svelte";
   import {
+    allOtherAccountNames,
+    defaultAccountName,
     endAgeIsSpecified,
     isInheritedType,
     isPretaxType,
@@ -11,7 +13,9 @@
     newAccount,
     personLabels,
     setAccountOwner,
+    setAccountType,
     supportsEmployerContrib,
+    uniqueDefaultName,
   } from "../../../plan/accountCard";
   import { formatMoney } from "../../../app/format";
 
@@ -59,12 +63,11 @@
 
   function startAdding(
     defaultType: "pretax" | "pretax_ira" | "roth" | "roth_ira" | "taxable" | "hsa" | "inherited_pretax",
-    defaultName: string,
   ) {
     editingAccountIndex = null;
     const acc = newAccount(plan);
     acc.type = defaultType;
-    acc.name = defaultName;
+    acc.name = defaultAccountName(defaultType, acc.owner || "user", people, allOtherAccountNames(plan));
     acc.balance = 0;
     acc.contrib_amount = 0;
     acc.contrib_freq = "annual";
@@ -101,6 +104,13 @@
   const nameOf = (spouse: boolean) =>
     spouse ? people.spouseName : people.userName;
 
+  function existingOtherNames(): string[] {
+    return allOtherAccountNames(
+      plan,
+      editingAccountIndex !== null ? { index: editingAccountIndex, id: draftAccount?.id } : {},
+    );
+  }
+
   /**
    * Change the draft's owner. The end-age choice moves to the same choice for the new
    * owner (as on the main account card), and start / stop ages still at the old
@@ -115,7 +125,12 @@
     if (draftAccount.contrib_end_age_specified === retAgeOf(wasSpouse)) {
       draftAccount.contrib_end_age_specified = retAgeOf(isSpouse);
     }
-    setAccountOwner(draftAccount, owner);
+    setAccountOwner(draftAccount, owner, people, existingOtherNames());
+  }
+
+  function changeType(newType: string) {
+    if (!draftAccount) return;
+    setAccountType(draftAccount, newType, people, existingOtherNames());
   }
 
   const isOneTime = (freq: string | undefined) =>
@@ -186,28 +201,11 @@
     };
   }
 
-  function ensureUniqueAccountName(
-    baseName: string,
-    accounts: Account[] | undefined,
-    excludeIndex?: number | null,
-  ): string {
-    const existing = new Set(
-      (accounts ?? [])
-        .filter(
-          (_, i) =>
-            excludeIndex === undefined ||
-            excludeIndex === null ||
-            i !== excludeIndex,
-        )
-        .map((a) => a.name?.toLowerCase().trim()),
-    );
-    let trimmed = baseName.trim() || "Retirement Account";
-    if (!existing.has(trimmed.toLowerCase())) return trimmed;
-    let counter = 2;
-    while (existing.has(`${trimmed.toLowerCase()} (${counter})`)) {
-      counter++;
-    }
-    return `${trimmed} (${counter})`;
+  function resolveDraftName(acc: Account): string {
+    const baseName =
+      acc.name?.trim() ||
+      defaultAccountName((acc.type as string) || "pretax", (acc.owner as string) || "user", people, []);
+    return uniqueDefaultName(baseName, existingOtherNames());
   }
 
   function saveDraft() {
@@ -216,17 +214,10 @@
       draftAccount.employer_contrib_is_roth = false;
     }
     if (editingAccountIndex !== null && draftAccount) {
-      draftAccount.name = ensureUniqueAccountName(
-        draftAccount.name || "Retirement Account",
-        plan.accounts,
-        editingAccountIndex,
-      );
+      draftAccount.name = resolveDraftName(draftAccount);
       Object.assign(plan.accounts![editingAccountIndex], draftAccount);
     } else if (draftAccount) {
-      draftAccount.name = ensureUniqueAccountName(
-        draftAccount.name || "Retirement Account",
-        plan.accounts,
-      );
+      draftAccount.name = resolveDraftName(draftAccount);
       (plan.accounts ??= []).push(draftAccount);
     }
     addingAccount = false;
@@ -268,10 +259,7 @@
           draftAccount.employer_contrib_amount = 0;
           draftAccount.employer_contrib_is_roth = false;
         }
-        draftAccount.name = ensureUniqueAccountName(
-          draftAccount.name || "Retirement Account",
-          plan.accounts,
-        );
+        draftAccount.name = resolveDraftName(draftAccount);
         (plan.accounts ??= []).push(draftAccount);
       }
       addingAccount = false;
@@ -403,7 +391,7 @@
         <button
           type="button"
           class="btn btn-outline-primary btn-sm px-3 mb-4"
-          onclick={() => startAdding("pretax", `${people.userName}'s 401(k)`)}
+          onclick={() => startAdding("pretax")}
         >
           <i class="fa-solid fa-plus me-1"></i> Add a Workplace Account
         </button>
@@ -494,8 +482,7 @@
         <button
           type="button"
           class="btn btn-outline-primary btn-sm px-3 mb-4"
-          onclick={() =>
-            startAdding("pretax_ira", `${people.userName}'s Traditional IRA`)}
+          onclick={() => startAdding("pretax_ira")}
         >
           <i class="fa-solid fa-plus me-1"></i> Add an IRA
         </button>
@@ -581,8 +568,7 @@
         <button
           type="button"
           class="btn btn-outline-primary btn-sm px-3 mb-4"
-          onclick={() =>
-            startAdding("taxable", `${people.userName}'s Taxable Brokerage`)}
+          onclick={() => startAdding("taxable")}
         >
           <i class="fa-solid fa-plus me-1"></i> Add a Taxable Account
         </button>
@@ -668,7 +654,7 @@
         <button
           type="button"
           class="btn btn-outline-primary btn-sm px-3 mb-4"
-          onclick={() => startAdding("hsa", `${people.userName}'s HSA`)}
+          onclick={() => startAdding("hsa")}
         >
           <i class="fa-solid fa-plus me-1"></i> Add an HSA
         </button>
@@ -761,11 +747,7 @@
         <button
           type="button"
           class="btn btn-outline-primary btn-sm px-3 mb-4"
-          onclick={() =>
-            startAdding(
-              "inherited_pretax",
-              `${people.userName}'s Inherited IRA`,
-            )}
+          onclick={() => startAdding("inherited_pretax")}
         >
           <i class="fa-solid fa-plus me-1"></i> Add an Inherited Account
         </button>
@@ -775,6 +757,18 @@
 
   <!-- Add / Edit Account Drawer or Sub-form -->
   {#if (addingAccount || editingAccount) && draftAccount}
+    {@const hasTypeSelect =
+      draftAccount.type === "pretax" ||
+      draftAccount.type === "roth" ||
+      draftAccount.type === "pretax_ira" ||
+      draftAccount.type === "roth_ira" ||
+      draftAccount.type === "inherited_pretax" ||
+      draftAccount.type === "inherited_roth"}
+    {@const balanceInputId = isInheritedType(draftAccount.type)
+      ? "int_inh_balance"
+      : draftAccount.type === "taxable" || draftAccount.type === "hsa"
+        ? "int_gen_balance"
+        : "int_acc_balance"}
     <div
       class="card p-4 border-primary shadow-sm bg-light mb-4 rounded-3"
       style="max-width: 650px;"
@@ -793,8 +787,91 @@
         ></button>
       </div>
 
+      {#if hasTypeSelect || married}
+        <div class="row g-3 mb-3">
+          {#if draftAccount.type === "pretax" || draftAccount.type === "roth"}
+            <div class={married ? "col-sm-7" : "col-12"}>
+              <label for="int_acc_type" class="form-label small fw-semibold"
+                >Tax Treatment</label
+              >
+              <select
+                class="form-select form-select-sm"
+                id="int_acc_type"
+                value={draftAccount.type}
+                onchange={(e) =>
+                  changeType((e.currentTarget as HTMLSelectElement).value)}
+              >
+                <option value="pretax"
+                  >Pre-Tax (401k / 403b / SIMPLE IRA — Taxed on withdrawal)</option
+                >
+                <option value="roth"
+                  >Roth (Roth 401k / Roth 403b / Roth SIMPLE IRA — Tax-free growth & withdrawals)</option
+                >
+              </select>
+            </div>
+          {:else if draftAccount.type === "pretax_ira" || draftAccount.type === "roth_ira"}
+            <div class={married ? "col-sm-7" : "col-12"}>
+              <label for="int_acc_type" class="form-label small fw-semibold"
+                >Tax Treatment</label
+              >
+              <select
+                class="form-select form-select-sm"
+                id="int_acc_type"
+                value={draftAccount.type}
+                onchange={(e) =>
+                  changeType((e.currentTarget as HTMLSelectElement).value)}
+              >
+                <option value="pretax_ira"
+                  >Pre-Tax (Traditional) IRA (Taxed on withdrawal)</option
+                >
+                <option value="roth_ira"
+                  >Roth IRA (Tax-free growth & withdrawals)</option
+                >
+              </select>
+            </div>
+          {:else if draftAccount.type === "inherited_pretax" || draftAccount.type === "inherited_roth"}
+            <div class={married ? "col-sm-7" : "col-12"}>
+              <label for="int_inh_type" class="form-label small fw-semibold"
+                >Inherited Account Type</label
+              >
+              <select
+                class="form-select form-select-sm"
+                id="int_inh_type"
+                value={draftAccount.type}
+                onchange={(e) =>
+                  changeType((e.currentTarget as HTMLSelectElement).value)}
+              >
+                <option value="inherited_pretax"
+                  >Inherited Pre-Tax (Traditional / 401k / 403b / SIMPLE IRA)</option
+                >
+                <option value="inherited_roth"
+                  >Inherited Roth (Roth IRA / Roth 401k / Roth 403b / Roth SIMPLE IRA)</option
+                >
+              </select>
+            </div>
+          {/if}
+          {#if married}
+            <div class={hasTypeSelect ? "col-sm-5" : "col-sm-6"}>
+              <label for="int_acc_owner" class="form-label small fw-semibold"
+                >Whose Account?</label
+              >
+              <select
+                class="form-select form-select-sm"
+                id="int_acc_owner"
+                value={draftAccount.owner}
+                onchange={(e) =>
+                  changeOwner((e.currentTarget as HTMLSelectElement).value)}
+              >
+                <option value="user">{people.userName}</option>
+                <option value="spouse">{people.spouseName}</option>
+              </select>
+            </div>
+          {/if}
+        </div>
+      {/if}
+
       <div class="row g-3 mb-3">
-        <div class="col-sm-8">
+        <div class="col-sm-6">
           <label for="int_acc_name" class="form-label small fw-semibold"
             >Account Nickname</label
           >
@@ -805,125 +882,22 @@
             bind:value={draftAccount.name}
           />
         </div>
-        {#if married}
-          <div class="col-sm-4">
-            <label for="int_acc_owner" class="form-label small fw-semibold"
-              >Whose Account?</label
-            >
-            <select
-              class="form-select form-select-sm"
-              id="int_acc_owner"
-              value={draftAccount.owner}
-              onchange={(e) =>
-                changeOwner((e.currentTarget as HTMLSelectElement).value)}
-            >
-              <option value="user">{people.userName}</option>
-              <option value="spouse">{people.spouseName}</option>
-            </select>
+        <div class="col-sm-6">
+          <label for={balanceInputId} class="form-label small fw-semibold"
+            >Current Balance Today</label
+          >
+          <div class="input-group input-group-sm">
+            <span class="input-group-text">$</span>
+            <MoneyInput
+              id={balanceInputId}
+              class="form-control"
+              bind:value={draftAccount.balance}
+            />
           </div>
-        {/if}
+        </div>
       </div>
 
-      {#if draftAccount.type === "pretax" || draftAccount.type === "roth"}
-        <div class="row g-3 mb-3">
-          <div class="col-sm-6">
-            <label for="int_acc_type" class="form-label small fw-semibold"
-              >Tax Treatment</label
-            >
-            <select
-              class="form-select form-select-sm"
-              id="int_acc_type"
-              bind:value={draftAccount.type}
-            >
-              <option value="pretax"
-                >Pre-Tax (401k / 403b / SIMPLE IRA — Taxed on withdrawal)</option
-              >
-              <option value="roth"
-                >Roth (Roth 401k / Roth 403b / Roth SIMPLE IRA — Tax-free growth & withdrawals)</option
-              >
-            </select>
-          </div>
-          <div class="col-sm-6">
-            <label for="int_acc_balance" class="form-label small fw-semibold"
-              >Current Balance Today</label
-            >
-            <div class="input-group input-group-sm">
-              <span class="input-group-text">$</span>
-              <MoneyInput
-                id="int_acc_balance"
-                class="form-control"
-                bind:value={draftAccount.balance}
-              />
-            </div>
-          </div>
-        </div>
-      {:else if draftAccount.type === "pretax_ira" || draftAccount.type === "roth_ira"}
-        <div class="row g-3 mb-3">
-          <div class="col-sm-6">
-            <label for="int_acc_type" class="form-label small fw-semibold"
-              >Tax Treatment</label
-            >
-            <select
-              class="form-select form-select-sm"
-              id="int_acc_type"
-              bind:value={draftAccount.type}
-            >
-              <option value="pretax_ira"
-                >Pre-Tax (Traditional) IRA (Taxed on withdrawal)</option
-              >
-              <option value="roth_ira"
-                >Roth IRA (Tax-free growth & withdrawals)</option
-              >
-            </select>
-          </div>
-          <div class="col-sm-6">
-            <label for="int_acc_balance" class="form-label small fw-semibold"
-              >Current Balance Today</label
-            >
-            <div class="input-group input-group-sm">
-              <span class="input-group-text">$</span>
-              <MoneyInput
-                id="int_acc_balance"
-                class="form-control"
-                bind:value={draftAccount.balance}
-              />
-            </div>
-          </div>
-        </div>
-      {:else if draftAccount.type === "inherited_pretax" || draftAccount.type === "inherited_roth"}
-        <div class="row g-3 mb-3">
-          <div class="col-sm-6">
-            <label for="int_inh_type" class="form-label small fw-semibold"
-              >Inherited Account Type</label
-            >
-            <select
-              class="form-select form-select-sm"
-              id="int_inh_type"
-              bind:value={draftAccount.type}
-            >
-              <option value="inherited_pretax"
-                >Inherited Pre-Tax (Traditional / 401k / 403b / SIMPLE IRA)</option
-              >
-              <option value="inherited_roth"
-                >Inherited Roth (Roth IRA / Roth 401k / Roth 403b / Roth SIMPLE IRA)</option
-              >
-            </select>
-          </div>
-          <div class="col-sm-6">
-            <label for="int_inh_balance" class="form-label small fw-semibold"
-              >Current Balance Today</label
-            >
-            <div class="input-group input-group-sm">
-              <span class="input-group-text">$</span>
-              <MoneyInput
-                id="int_inh_balance"
-                class="form-control"
-                bind:value={draftAccount.balance}
-              />
-            </div>
-          </div>
-        </div>
-
+      {#if isInheritedType(draftAccount.type)}
         <div class="row g-3 mb-3">
           <div class="col-sm-6">
             <label for="int_inh_death_year" class="form-label small fw-semibold"
@@ -978,23 +952,6 @@
             </select>
           </div>
         {/if}
-      {:else}
-        <!-- Taxable or HSA -->
-        <div class="row g-3 mb-3">
-          <div class="col-sm-6">
-            <label for="int_gen_balance" class="form-label small fw-semibold"
-              >Current Balance Today</label
-            >
-            <div class="input-group input-group-sm">
-              <span class="input-group-text">$</span>
-              <MoneyInput
-                id="int_gen_balance"
-                class="form-control"
-                bind:value={draftAccount.balance}
-              />
-            </div>
-          </div>
-        </div>
       {/if}
 
       <!-- Contributions (every type except inherited), matching the main account card -->

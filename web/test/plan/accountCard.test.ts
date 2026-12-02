@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACCOUNT_TYPE_OPTIONS,
-  applyMarriageToAccounts, cardAccount, commitAccounts, duplicateAccountNames,
-  isPretaxType, isRothType, newAccount, personLabels,
-  setAccountOwner, supportsEmployerContrib, uniqueDefaultName, volatilityChoice, yearAtAge,
+  ACCOUNT_TYPE_OPTIONS, allOtherAccountNames,
+  applyMarriageToAccounts, cardAccount, commitAccounts, defaultAccountName, duplicateAccountNames,
+  isAutoAccountName, isPretaxType, isRothType, newAccount, personLabels,
+  setAccountOwner, setAccountType, supportsEmployerContrib, syncAutoAccountNames,
+  uniqueDefaultName, volatilityChoice, yearAtAge,
 } from '../../src/lib/plan/accountCard';
 import { getDefaultData } from '../../src/lib/plan/defaults';
 import type { Account, Plan } from '../../src/lib/plan/types';
@@ -47,15 +48,62 @@ describe('card defaults', () => {
   });
 
   it('fills a new account', () => {
-    const p = plan({ accounts: [{ name: '401(k) / 403(b) / SIMPLE IRA' }] });
+    const p = plan({ accounts: [{ name: "Pat's 401(k)" }] });
     expect(newAccount(p, ids())).toEqual({
-      id: 'acc_pretax_1', name: '401(k) / 403(b) / SIMPLE IRA 2', type: 'pretax', owner: 'user',
+      id: 'acc_pretax_1', name: "Pat's 401(k) 2", type: 'pretax', owner: 'user',
       balance: 0, contrib_amount: 0, contrib_freq: 'annual', contrib_start_age: 55,
       contrib_end_age_type: 'retirement', contrib_end_age_specified: 62, contrib_adjust_inflation: true,
       employer_contrib_amount: 0, employer_contrib_freq: 'annual', employer_contrib_is_roth: false,
       return_mean: 6.0, return_std: 10.0, hsa_for_medical: true, dividend_yield: 2.0, qualified_dividend_pct: 85.0,
       interest_yield: 0.0, capital_gains_dist_rate: 0.5, cost_basis_ratio: 70.0, is_community_property: false,
     });
+  });
+
+  it('builds concise single and married default names without "You\'s"', () => {
+    const single = personLabels(plan({ is_married: false, user_name: 'You' }));
+    expect(defaultAccountName('pretax', 'user', single, [])).toBe('401(k)');
+    expect(defaultAccountName('roth', 'user', single, [])).toBe('Roth 401(k)');
+    expect(defaultAccountName('pretax_ira', 'user', single, [])).toBe('Traditional IRA');
+    expect(defaultAccountName('roth_ira', 'user', single, [])).toBe('Roth IRA');
+    expect(defaultAccountName('taxable', 'user', single, [])).toBe('Taxable Brokerage');
+    expect(defaultAccountName('hsa', 'user', single, [])).toBe('HSA');
+    expect(defaultAccountName('inherited_pretax', 'user', single, [])).toBe('Inherited Traditional IRA');
+    expect(defaultAccountName('inherited_roth', 'user', single, [])).toBe('Inherited Roth IRA');
+
+    const marriedDefaultYou = personLabels(plan({ is_married: true, user_name: 'You', spouse_name: 'Spouse' }));
+    expect(defaultAccountName('pretax', 'user', marriedDefaultYou, [])).toBe('Your 401(k)');
+    expect(defaultAccountName('pretax', 'spouse', marriedDefaultYou, [])).toBe("Spouse's 401(k)");
+    expect(defaultAccountName('taxable', 'user', marriedDefaultYou, [])).toBe('Joint Taxable Brokerage');
+
+    const married = personLabels(plan());
+    expect(defaultAccountName('pretax', 'user', married, [])).toBe("Pat's 401(k)");
+    expect(defaultAccountName('pretax', 'spouse', married, [])).toBe("Sam's 401(k)");
+    expect(defaultAccountName('taxable', 'user', married, [])).toBe('Joint Taxable Brokerage');
+    expect(defaultAccountName('taxable', 'spouse', married, [])).toBe("Sam's Taxable Brokerage");
+  });
+
+  it('checks all other retirement and balance sheet accounts for uniqueness', () => {
+    const p = plan({
+      accounts: [
+        { id: 'a1', name: "Pat's 401(k)", type: 'pretax', owner: 'user' },
+        { id: 'a2', name: "Pat's Roth 401(k)", type: 'roth', owner: 'user' },
+      ],
+      balance_sheet: {
+        periods: ['2026-01-15'],
+        current_period: '2026-01-15',
+        categories: {
+          pretax: { accounts: [{ id: 'a1', name: "Pat's 401(k)" }] },
+          emergency: { accounts: [{ id: 'emg_1', name: "Pat's HSA" }] },
+          goals: { goal_groups: [{ name: 'Goal', accounts: [{ id: 'g_1', name: "Pat's Roth IRA" }] }] },
+        },
+      },
+    });
+    const othersForFirst = allOtherAccountNames(p, { index: 0, id: 'a1' });
+    expect(othersForFirst).toEqual(["Pat's Roth 401(k)", "Pat's HSA", "Pat's Roth IRA"]);
+    setAccountType(p.accounts![0], 'roth', personLabels(p), othersForFirst);
+    expect(p.accounts![0].name).toBe("Pat's Roth 401(k) 2");
+    setAccountType(p.accounts![0], 'hsa', personLabels(p), allOtherAccountNames(p, { index: 0, id: 'a1' }));
+    expect(p.accounts![0].name).toBe("Pat's HSA 2");
   });
 
   it('uses owner- and type-specific defaults', () => {
@@ -87,6 +135,58 @@ describe('owner and marriage', () => {
     acc.contrib_end_age_type = 'first_death';
     setAccountOwner(acc, 'spouse');
     expect(acc.contrib_end_age_type).toBe('first_death');
+  });
+
+  it('updates untouched default names on type, owner, and demographic changes without overwriting custom names', () => {
+    const p = plan();
+    const people = personLabels(p);
+
+    const autoAcc: Account = { id: 'a1', name: "Pat's 401(k)", type: 'pretax', owner: 'user', contrib_end_age_type: 'retirement' };
+    setAccountType(autoAcc, 'roth', people, []);
+    expect(autoAcc).toMatchObject({ type: 'roth', name: "Pat's Roth 401(k)" });
+    setAccountOwner(autoAcc, 'spouse', people, []);
+    expect(autoAcc).toMatchObject({ owner: 'spouse', name: "Sam's Roth 401(k)", contrib_end_age_type: 'spouse_retirement' });
+    setAccountType(autoAcc, 'taxable', people, []);
+    expect(autoAcc.name).toBe("Sam's Taxable Brokerage");
+    setAccountOwner(autoAcc, 'user', people, []);
+    expect(autoAcc.name).toBe('Joint Taxable Brokerage');
+
+    // Legacy slash-list defaults also update when edited
+    const legacyAcc: Account = { id: 'a2', name: '401(k) / 403(b) / SIMPLE IRA', type: 'pretax', owner: 'user' };
+    expect(isAutoAccountName(legacyAcc.name, 'pretax', 'user', people)).toBe(true);
+    setAccountType(legacyAcc, 'roth', people, ["Pat's Roth 401(k)"]);
+    expect(legacyAcc.name).toBe("Pat's Roth 401(k) 2");
+
+    // Custom names (and mismatched type/name fixtures) are never overwritten
+    const customAcc: Account = { id: 'a3', name: 'Fidelity 401(k)', type: 'pretax', owner: 'user' };
+    const mismatchedAcc: Account = { id: 'a4', name: "Pat's Roth IRA", type: 'roth', owner: 'user' };
+    setAccountType(customAcc, 'roth', people, []);
+    setAccountOwner(customAcc, 'spouse', people, []);
+    setAccountType(mismatchedAcc, 'taxable', people, []);
+    expect(customAcc.name).toBe('Fidelity 401(k)');
+    expect(mismatchedAcc.name).toBe("Pat's Roth IRA");
+
+    // Demographic name changes and marriage toggles round-trip cleanly
+    p.accounts = [
+      { id: 'u1', name: "Pat's 401(k)", type: 'pretax', owner: 'user' },
+      { id: 's1', name: "Sam's 401(k)", type: 'pretax', owner: 'spouse' },
+      customAcc,
+    ];
+    let prev = personLabels(p);
+    p.user_name = 'Alex';
+    p.spouse_name = 'Jordan';
+    syncAutoAccountNames(p, prev);
+    expect(p.accounts.map((a) => a.name)).toEqual(["Alex's 401(k)", "Jordan's 401(k)", 'Fidelity 401(k)']);
+
+    prev = personLabels(p);
+    p.is_married = false;
+    syncAutoAccountNames(p, prev);
+    expect(p.accounts.map((a) => a.name)).toEqual(['401(k)', '401(k) 2', 'Fidelity 401(k)']);
+
+    prev = personLabels(p);
+    p.is_married = true;
+    syncAutoAccountNames(p, prev);
+    expect(p.accounts.map((a) => a.name)).toEqual(["Alex's 401(k)", "Jordan's 401(k)", 'Fidelity 401(k)']);
   });
 
   it('sets spouse choices aside when single and restores them', () => {

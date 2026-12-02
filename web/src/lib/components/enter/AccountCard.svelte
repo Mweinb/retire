@@ -4,7 +4,7 @@
   import { formatMoney } from '../../app/format';
   import {
     ACCOUNT_TYPE_OPTIONS, cardAccount, endAgeIsSpecified, isInheritedType, isPretaxType, isRothType, type People,
-    setAccountOwner, supportsEmployerContrib, VOLATILITY_PRESETS, type Volatility, volatilityChoice, yearAtAge,
+    setAccountOwner, setAccountType, supportsEmployerContrib, VOLATILITY_PRESETS, type Volatility, volatilityChoice, yearAtAge,
   } from '../../plan/accountCard';
   import type { Account } from '../../plan/types';
   import HelpPopover from '../shared/HelpPopover.svelte';
@@ -15,16 +15,19 @@
     account: Account;
     people: People;
     /** Names of the cards before this one, for numbering a default name. */
-    priorNames: string[];
+    priorNames?: string[];
+    /** Names of all other accounts in the plan, for collision-free default naming. */
+    otherNames?: string[];
     /** Set when another card has the same name. */
     duplicateName?: string | null;
     onDelete: () => void;
     onShowAssumptions: () => void;
   }
-  let { account = $bindable(), people, priorNames, duplicateName = null, onDelete, onShowAssumptions }: Props = $props();
+  let { account = $bindable(), people, priorNames = [], otherNames, duplicateName = null, onDelete, onShowAssumptions }: Props = $props();
 
+  const existingNames = $derived(otherNames ?? priorNames);
   // What the card shows: the account's own values, with the card's defaults filled in.
-  const view = $derived(cardAccount(account, people, priorNames, () => ''));
+  const view = $derived(cardAccount(account, people, existingNames, () => ''));
   const uid = $props.id();
 
   const married = $derived(people.isMarried);
@@ -51,7 +54,6 @@
   const basis = $derived(Math.max(0, (Number(view.balance) || 0) * ((Number(view.cost_basis_ratio) || 0) / 100)));
 
   const [getName, setName] = field('name');
-  const [getType, setType] = field('type');
   const [getBalance, setBalance] = field('balance');
   const [getContrib, setContrib] = field('contrib_amount');
   const [getFreq, setFreq] = field('contrib_freq');
@@ -115,39 +117,28 @@
 
 <div class="col-md-6 mb-4 account-card-col" data-account-id={view.id}>
   <div class="card p-4 h-100 shadow-sm border account-card account-card-{taxBucket.key} account-card-{view.type}">
-    <div class="d-flex justify-content-between align-items-start mb-3 pb-2 border-bottom">
-      <div class="flex-grow-1 me-2 position-relative">
-        <div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-1">
-          <label class="form-label small fw-bold mb-0" for="{uid}-name">Account Name</label>
-          <div class="d-flex align-items-center gap-1">
-            {#if married}
-              <span class="badge badge-person badge-person-{isSpouse ? 'spouse' : (view.type === 'taxable' ? 'joint' : 'user')}">
-                <i class="fa-solid {isSpouse ? 'fa-user-group' : (view.type === 'taxable' ? 'fa-users' : 'fa-user')} me-1"></i>
-                {isSpouse ? people.spouseName : (view.type === 'taxable' ? `${people.userName} / Joint` : people.userName)}
-              </span>
-            {/if}
-            <span class="badge badge-tax badge-tax-{taxBucket.key}">
-              <i class="fa-solid {taxBucket.icon} me-1"></i>{taxBucket.label}
-            </span>
-          </div>
-        </div>
-        <input type="text" id="{uid}-name" class={['form-control form-control-sm fw-bold text-primary account-name-input', duplicateName && 'is-invalid']}
-          bind:value={getName, setName} placeholder="e.g. Primary 401(k), Roth IRA, SIMPLE IRA" required />
-        {#if duplicateName}
-          <div class="invalid-feedback small fw-semibold d-block">Account name "{duplicateName}" is used by multiple accounts. Each account must have a unique name.</div>
+    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
+      <div class="d-flex align-items-center flex-wrap gap-1">
+        {#if married}
+          <span class="badge badge-person badge-person-{isSpouse ? 'spouse' : (view.type === 'taxable' ? 'joint' : 'user')}">
+            <i class="fa-solid {isSpouse ? 'fa-user-group' : (view.type === 'taxable' ? 'fa-users' : 'fa-user')} me-1"></i>
+            {isSpouse ? people.spouseName : (view.type === 'taxable' ? `${people.userName} / Joint` : people.userName)}
+          </span>
         {/if}
+        <span class="badge badge-tax badge-tax-{taxBucket.key}">
+          <i class="fa-solid {taxBucket.icon} me-1"></i>{taxBucket.label}
+        </span>
       </div>
-      <div class="pt-4">
-        <button type="button" class="btn btn-outline-danger btn-sm btnDeleteAccount" title="Delete Account" aria-label="Delete" onclick={onDelete}>
-          <i class="fa fa-trash"></i>
-        </button>
-      </div>
+      <button type="button" class="btn btn-outline-danger btn-sm btnDeleteAccount" title="Delete Account" aria-label="Delete" onclick={onDelete}>
+        <i class="fa fa-trash"></i>
+      </button>
     </div>
 
     <div class="row g-2 mb-3">
       <div class={married ? 'col-7' : 'col-12'}>
         <label class="form-label small fw-bold mb-1" for="{uid}-type">Account Type</label>
-        <select class="form-select form-select-sm acc-type-select" id="{uid}-type" bind:value={getType, setType}>
+        <select class="form-select form-select-sm acc-type-select" id="{uid}-type" value={view.type}
+          onchange={(e) => setAccountType(account, (e.currentTarget as HTMLSelectElement).value, people, existingNames)}>
           {#each ACCOUNT_TYPE_OPTIONS as opt (opt.value)}<option value={opt.value}>{opt.label}</option>{/each}
         </select>
       </div>
@@ -157,11 +148,20 @@
             <i class="fa-solid {isSpouse ? 'fa-user-group text-info' : 'fa-user text-primary'} me-1"></i>Owner
           </label>
           <select class="form-select form-select-sm acc-owner-select" id="{uid}-owner" value={view.owner}
-            onchange={(e) => setAccountOwner(account, (e.currentTarget as HTMLSelectElement).value)}>
+            onchange={(e) => setAccountOwner(account, (e.currentTarget as HTMLSelectElement).value, people, existingNames)}>
             <option value="user">You ({people.userName}){view.type === 'taxable' ? ' or Joint' : ''}</option>
             <option value="spouse">Spouse ({people.spouseName})</option>
           </select>
         </div>
+      {/if}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label small fw-bold mb-1" for="{uid}-name">Account Name</label>
+      <input type="text" id="{uid}-name" class={['form-control form-control-sm fw-bold text-primary account-name-input', duplicateName && 'is-invalid']}
+        bind:value={getName, setName} placeholder="e.g. Fidelity 401(k), Roth IRA, Brokerage" required />
+      {#if duplicateName}
+        <div class="invalid-feedback small fw-semibold d-block">Account name "{duplicateName}" is used by multiple accounts. Each account must have a unique name.</div>
       {/if}
     </div>
 

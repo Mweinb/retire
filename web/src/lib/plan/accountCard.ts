@@ -67,15 +67,74 @@ export const isInheritedType = (type: unknown): boolean => type === 'inherited_p
 export const supportsEmployerContrib = (type: unknown): boolean => type === 'pretax' || type === 'roth' || type === 'hsa';
 
 const BASE_NAMES: Record<string, string> = {
-  pretax: '401(k) / 403(b) / SIMPLE IRA',
+  pretax: '401(k)',
   pretax_ira: 'Traditional IRA',
-  roth: 'Roth 401(k) / 403(b) / Roth SIMPLE IRA',
+  roth: 'Roth 401(k)',
   roth_ira: 'Roth IRA',
-  hsa: 'Health Savings Account (HSA)',
+  hsa: 'HSA',
   taxable: 'Taxable Brokerage',
   inherited_pretax: 'Inherited Traditional IRA',
   inherited_roth: 'Inherited Roth IRA',
 };
+
+const LEGACY_BASE_NAMES: Record<string, string[]> = {
+  pretax: ['401(k) / 403(b) / SIMPLE IRA'],
+  roth: ['Roth 401(k) / 403(b) / Roth SIMPLE IRA'],
+  hsa: ['Health Savings Account (HSA)'],
+  inherited_pretax: ['Inherited IRA'],
+};
+
+const SHEET_ACCOUNT_CATS = ['pretax', 'roth', 'taxable', 'hsa', 'emergency', 'daily', 'other'] as const;
+
+function possessive(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'you') return 'Your';
+  return `${trimmed}'s`;
+}
+
+export function accountBaseName(type: string, owner: string, people: People): string {
+  const normType = type === 'cash' ? 'taxable' : type;
+  const base = BASE_NAMES[normType] ?? BASE_NAMES.taxable;
+  if (!people.isMarried) return base;
+  if (normType === 'taxable' && owner !== 'spouse') return `Joint ${base}`;
+  const ownerLabel = owner === 'spouse' ? people.spouseName : people.userName;
+  return `${possessive(ownerLabel)} ${base}`;
+}
+
+function stripNumericSuffix(raw: string): string {
+  return raw.trim().replace(/(?:\s+\([2-9]\d*\)|\s+[2-9]\d*)$/, '').trim();
+}
+
+function candidateAutoBases(type: string, owner: string, people: People): Set<string> {
+  const normType = type === 'cash' ? 'taxable' : type;
+  const bases = [BASE_NAMES[normType] ?? BASE_NAMES.taxable, ...(LEGACY_BASE_NAMES[normType] ?? [])];
+  const prefixes = new Set<string>(['']);
+  if (owner === 'spouse') {
+    prefixes.add(`${possessive(people.spouseName)} `);
+    prefixes.add(`${people.spouseName}'s `);
+    prefixes.add("Spouse's ");
+  } else {
+    prefixes.add(`${possessive(people.userName)} `);
+    prefixes.add(`${people.userName}'s `);
+    prefixes.add('Your ');
+    if (normType === 'taxable') prefixes.add('Joint ');
+  }
+  const out = new Set<string>();
+  out.add(accountBaseName(normType, owner, people).toLowerCase());
+  for (const b of bases) {
+    for (const p of prefixes) out.add(`${p}${b}`.trim().toLowerCase());
+  }
+  return out;
+}
+
+/** True when `name` is unset or matches an untouched default name for `(type, owner, people)`. */
+export function isAutoAccountName(name: unknown, type: string, owner: string, people: People): boolean {
+  if (name === undefined || name === null) return true;
+  const trimmed = String(name).trim();
+  if (!trimmed) return false;
+  const stem = stripNumericSuffix(trimmed).toLowerCase();
+  return candidateAutoBases(type, owner, people).has(stem);
+}
 
 /** `baseName`, or `baseName N` with the first N from 2 not already used (case-insensitive). */
 export function uniqueDefaultName(baseName: string, existingNames: string[]): string {
@@ -87,8 +146,47 @@ export function uniqueDefaultName(baseName: string, existingNames: string[]): st
 }
 
 export function defaultAccountName(type: string, owner: string, people: People, existingNames: string[]): string {
-  const prefix = owner === 'spouse' ? (people.isMarried ? `${people.spouseName}'s ` : "Spouse's ") : '';
-  return uniqueDefaultName(prefix + (BASE_NAMES[type] ?? BASE_NAMES.taxable), existingNames);
+  return uniqueDefaultName(accountBaseName(type, owner, people), existingNames);
+}
+
+/** Names of every other account in `plan.accounts` and `plan.balance_sheet` (including non-retirement rows). */
+export function allOtherAccountNames(
+  plan: Plan | null | undefined,
+  exclude: { index?: number | null; id?: string | null } = {},
+): string[] {
+  const names: string[] = [];
+  const excludeId = exclude.id ? String(exclude.id).trim() : '';
+  const accounts = plan?.accounts ?? [];
+  accounts.forEach((acc, idx) => {
+    if (exclude.index !== undefined && exclude.index !== null && idx === exclude.index) return;
+    const id = acc?.id ? String(acc.id).trim() : '';
+    if (excludeId && id === excludeId) return;
+    const name = String(acc?.name ?? '').trim();
+    if (name) names.push(name);
+  });
+
+  const cats = (plan?.balance_sheet as Record<string, any> | undefined)?.categories;
+  if (cats && typeof cats === 'object') {
+    const pushSheetAcc = (a: unknown) => {
+      if (!a || typeof a !== 'object') return;
+      const rec = a as Record<string, unknown>;
+      const id = rec.id ? String(rec.id).trim() : '';
+      if (excludeId && id === excludeId) return;
+      const name = String(rec.name ?? '').trim();
+      if (name) names.push(name);
+    };
+    for (const cat of SHEET_ACCOUNT_CATS) {
+      const list = cats[cat]?.accounts;
+      if (Array.isArray(list)) for (const a of list) pushSheetAcc(a);
+    }
+    const groups = cats.goals?.goal_groups;
+    if (Array.isArray(groups)) {
+      for (const g of groups) {
+        if (Array.isArray(g?.accounts)) for (const a of g.accounts) pushSheetAcc(a);
+      }
+    }
+  }
+  return names;
 }
 
 export type IdMaker = (type: string) => string;
@@ -154,12 +252,26 @@ export function cardAccount(data: Account, people: People, existingNames: string
 
 /** A new, empty account card (the Add Account button). */
 export function newAccount(plan: Plan, makeId: IdMaker = newAccountId): Account {
-  const names = (plan.accounts ?? []).map((a) => String(a?.name ?? ''));
-  return cardAccount({}, personLabels(plan), names, makeId);
+  return cardAccount({}, personLabels(plan), allOtherAccountNames(plan), makeId);
 }
 
-/** Changing a card's owner moves its end-age choice to the same choice for the new owner. */
-export function setAccountOwner(acc: Account, owner: string): void {
+/** Changing a card's type updates its name when it is still an untouched default. */
+export function setAccountType(acc: Account, newType: string, people: People, existingNames: string[]): void {
+  const prevType = (acc.type as string) || 'pretax';
+  const owner = (acc.owner as string) || 'user';
+  if (prevType !== newType && isAutoAccountName(acc.name, prevType, owner, people)) {
+    acc.name = defaultAccountName(newType, owner, people, existingNames);
+  }
+  acc.type = newType;
+}
+
+/** Changing a card's owner moves its end-age choice to the same choice for the new owner, and updates untouched default names. */
+export function setAccountOwner(acc: Account, owner: string, people?: People, existingNames?: string[]): void {
+  const prevOwner = (acc.owner as string) || 'user';
+  const type = (acc.type as string) || 'pretax';
+  if (people && existingNames && prevOwner !== owner && isAutoAccountName(acc.name, type, prevOwner, people)) {
+    acc.name = defaultAccountName(type, owner, people, existingNames);
+  }
   acc.owner = owner;
   const t = acc.contrib_end_age_type;
   if (owner === 'spouse') {
@@ -168,6 +280,29 @@ export function setAccountOwner(acc: Account, owner: string): void {
   } else {
     if (t === 'spouse_retirement') acc.contrib_end_age_type = 'retirement';
     if (t === 'spouse_specified') acc.contrib_end_age_type = 'user_specified';
+  }
+}
+
+/**
+ * Refresh any untouched auto-generated account names when household names or marital status change.
+ */
+export function syncAutoAccountNames(plan: Plan, prevPeople: People): void {
+  const nextPeople = personLabels(plan);
+  if (
+    prevPeople.userName === nextPeople.userName &&
+    prevPeople.spouseName === nextPeople.spouseName &&
+    prevPeople.isMarried === nextPeople.isMarried
+  ) {
+    return;
+  }
+  const accounts = plan.accounts ?? [];
+  for (let i = 0; i < accounts.length; i++) {
+    const acc = accounts[i];
+    if (!acc) continue;
+    const type = (acc.type as string) || 'pretax';
+    const owner = (acc.owner as string) || 'user';
+    if (!isAutoAccountName(acc.name, type, owner, prevPeople)) continue;
+    acc.name = defaultAccountName(type, owner, nextPeople, allOtherAccountNames(plan, { index: i, id: acc.id }));
   }
 }
 

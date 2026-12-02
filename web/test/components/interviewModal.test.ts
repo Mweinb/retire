@@ -500,10 +500,11 @@ describe('Smart Auto-Save on Next in Guided Walkthrough', () => {
     const wizard = new InterviewState();
     wizard.goTo('accounts_workplace');
     const plan: Plan = {
-      is_married: false,
+      is_married: true,
       user_name: 'Alex',
+      spouse_name: 'Sam',
       accounts: [
-        { name: "Alex's 401(k)", type: 'pretax', balance: 50000 },
+        { id: 'w1', name: "Alex's 401(k)", type: 'pretax', owner: 'user', balance: 50000 },
       ],
     };
 
@@ -514,7 +515,8 @@ describe('Smart Auto-Save on Next in Guided Walkthrough', () => {
     await fireEvent.click(addBtn);
     flushSync();
 
-    // Default name is Alex's 401(k). Enter a balance
+    // Default name is immediately de-duplicated to Alex's 401(k) 2
+    expect((r.container.querySelector('#int_acc_name') as HTMLInputElement).value).toBe("Alex's 401(k) 2");
     const balInput = r.container.querySelector('#int_acc_balance') as HTMLInputElement;
     await fireEvent.input(balInput, { target: { value: '20000' } });
     flushSync();
@@ -526,7 +528,69 @@ describe('Smart Auto-Save on Next in Guided Walkthrough', () => {
 
     expect(plan.accounts?.length).toBe(2);
     expect(plan.accounts?.[0]?.name).toBe("Alex's 401(k)");
-    expect(plan.accounts?.[1]?.name).toBe("Alex's 401(k) (2)");
+    expect(plan.accounts?.[1]?.name).toBe("Alex's 401(k) 2");
+    cleanup();
+  });
+
+  it('uses clean unprefixed defaults when single, updates untouched nicknames on Type/Owner changes, and syncs Stage 1 name changes', async () => {
+    const wizard = new InterviewState();
+    wizard.goTo('accounts_workplace');
+    const singlePlan: Plan = {
+      is_married: false,
+      user_name: 'You',
+      accounts: [],
+    };
+    const rSingle = render(Stage2Accounts, { wizard, plan: singlePlan });
+    await fireEvent.click(rSingle.container.querySelector('button.btn-outline-primary') as HTMLButtonElement);
+    flushSync();
+    const singleName = rSingle.container.querySelector('#int_acc_name') as HTMLInputElement;
+    expect(singleName.value).toBe('401(k)'); // never "You's 401(k)"
+
+    // Switching Tax Treatment to Roth updates nickname automatically
+    await fireEvent.change(rSingle.container.querySelector('#int_acc_type') as HTMLSelectElement, { target: { value: 'roth' } });
+    flushSync();
+    expect(singleName.value).toBe('Roth 401(k)');
+    cleanup();
+
+    // Married: Owner and Type changes update untouched nickname and preserve custom nickname
+    const marriedPlan: Plan = {
+      is_married: true,
+      user_name: 'Alex',
+      spouse_name: 'Sam',
+      accounts: [],
+    };
+    const wizard2 = new InterviewState();
+    wizard2.goTo('accounts_workplace');
+    const rMarried = render(Stage2Accounts, { wizard: wizard2, plan: marriedPlan });
+    await fireEvent.click(rMarried.container.querySelector('button.btn-outline-primary') as HTMLButtonElement);
+    flushSync();
+
+    const nameInput = rMarried.container.querySelector('#int_acc_name') as HTMLInputElement;
+    expect(nameInput.value).toBe("Alex's 401(k)");
+    await fireEvent.change(rMarried.container.querySelector('#int_acc_owner') as HTMLSelectElement, { target: { value: 'spouse' } });
+    await fireEvent.change(rMarried.container.querySelector('#int_acc_type') as HTMLSelectElement, { target: { value: 'roth' } });
+    flushSync();
+    expect(nameInput.value).toBe("Sam's Roth 401(k)");
+
+    await fireEvent.input(rMarried.container.querySelector('#int_acc_balance') as HTMLInputElement, { target: { value: '30000' } });
+    const saveBtn = Array.from(rMarried.container.querySelectorAll('button')).find((b) => b.textContent?.includes('Save Account'));
+    await fireEvent.click(saveBtn!);
+    flushSync();
+    expect(marriedPlan.accounts?.[0]?.name).toBe("Sam's Roth 401(k)");
+    cleanup();
+
+    // Stage 1: renaming spouse updates untouched spouse account name
+    const wizardStage1 = new InterviewState();
+    wizardStage1.goTo('spouse_name_age');
+    marriedPlan.accounts!.push({ id: 'custom_1', name: 'Fidelity Brokerage', type: 'taxable', owner: 'user', balance: 10000 });
+    const rStage1 = render(Stage1Household, { wizard: wizardStage1, plan: marriedPlan });
+    const spInput = rStage1.container.querySelector('#int_spouse_name') as HTMLInputElement;
+    await fireEvent.focus(spInput);
+    await fireEvent.input(spInput, { target: { value: 'Jordan' } });
+    await fireEvent.blur(spInput);
+    flushSync();
+    expect(marriedPlan.accounts![0].name).toBe("Jordan's Roth 401(k)");
+    expect(marriedPlan.accounts![1].name).toBe('Fidelity Brokerage');
     cleanup();
   });
 
@@ -797,7 +861,7 @@ describe('Editing Items in Guided Walkthrough', () => {
     await fireEvent.click(saveBtn!);
     flushSync();
 
-    expect(plan.accounts![0].name).toBe('Second Account (2)');
+    expect(plan.accounts![0].name).toBe('Second Account 2');
     cleanup();
   });
 

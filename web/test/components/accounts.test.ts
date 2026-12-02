@@ -81,8 +81,8 @@ describe('Accounts tab editing', () => {
     await fireEvent.click(document.getElementById('btnAddAccount')!);
     expect(cards().length).toBe(n + 2);
     const [a, b] = store.plan.accounts!.slice(n);
-    expect(a.name).toBe('401(k) / 403(b) / SIMPLE IRA');
-    expect(b.name).toBe('401(k) / 403(b) / SIMPLE IRA 2');
+    expect(a.name).toBe('401(k)');
+    expect(b.name).toBe('401(k) 2');
 
     const card = cards()[n];
     await type(card.querySelectorAll<HTMLInputElement>('.currency-input')[0], '$125,000');
@@ -91,7 +91,7 @@ describe('Accounts tab editing', () => {
 
     await fireEvent.click(q(cards()[n], '.btnDeleteAccount'));
     expect(cards().length).toBe(n + 1);
-    expect(store.plan.accounts![n].name).toBe('401(k) / 403(b) / SIMPLE IRA 2');
+    expect(store.plan.accounts![n].name).toBe('401(k) 2');
     stop();
   });
 
@@ -196,10 +196,10 @@ describe('Accounts tab editing', () => {
     await fireEvent.click(document.getElementById('btnAddAccount')!);
     const [x, y] = cards().slice(-2);
     expect(document.getElementById('accountsDuplicateNotice')).toBeNull();
-    await type(q(y, '.account-name-input'), '401(K) / 403(B) / simple ira');
+    await type(q(y, '.account-name-input'), '401(K)');
     expect(q(x, '.account-name-input').classList.contains('is-invalid')).toBe(true);
     expect(q(y, '.account-name-input').classList.contains('is-invalid')).toBe(true);
-    expect(document.getElementById('accountsDuplicateNotice')!.textContent).toMatch(/"401\(k\) \/ 403\(b\) \/ SIMPLE IRA"/);
+    expect(document.getElementById('accountsDuplicateNotice')!.textContent).toMatch(/"401\(k\)"/);
     expect(document.getElementById('globalDuplicateNotice')).not.toBeNull();
     await type(q(y, '.account-name-input'), 'Rollover IRA');
     expect(document.getElementById('globalDuplicateNotice')).toBeNull();
@@ -357,6 +357,61 @@ describe('Accounts tab editing', () => {
     expect(prepareEnterPlan(store.plan)).toEqual([]);
     expect(store.plan.accounts![0].employer_contrib_amount).toBe(0);
     expect(store.plan.accounts![0].employer_contrib_is_roth).toBe(false);
+    stop();
+  });
+
+  it('orders Type/Owner above Name, auto-updates untouched defaults without collisions, and preserves custom names', async () => {
+    const { store, stop } = setup();
+    Object.assign(store.plan, {
+      is_married: true,
+      user_name: 'Pat',
+      spouse_name: 'Sam',
+      balance_sheet: {
+        periods: ['2026-01-15'],
+        current_period: '2026-01-15',
+        categories: {
+          emergency: { accounts: [{ id: 'emg_1', name: "Sam's HSA", include_in_retirement: false, values: { '2026-01-15': 5000 } }] },
+        },
+      },
+    });
+    flushSync();
+    await openAccounts();
+
+    await fireEvent.click(document.getElementById('btnAddAccount')!);
+    await fireEvent.click(document.getElementById('btnAddAccount')!);
+    const [card0, card1] = cards().slice(-2);
+
+    // Type & Owner controls appear before Account Name in the card DOM
+    const inputs0 = [...card0.querySelectorAll('select, input')];
+    expect(inputs0.indexOf(q(card0, '.acc-type-select'))).toBeLessThan(inputs0.indexOf(q(card0, '.account-name-input')));
+    expect(inputs0.indexOf(q(card0, '.acc-owner-select'))).toBeLessThan(inputs0.indexOf(q(card0, '.account-name-input')));
+
+    expect(store.plan.accounts![0].name).toBe("Pat's 401(k)");
+    expect(store.plan.accounts![1].name).toBe("Pat's 401(k) 2");
+
+    // Change card 1 to Roth, then Spouse, then HSA (colliding with Balance Sheet Emergency account "Sam's HSA")
+    await fireEvent.change(q(card1, '.acc-type-select'), { target: { value: 'roth' } });
+    expect(store.plan.accounts![1].name).toBe("Pat's Roth 401(k)");
+    await fireEvent.change(q(card1, '.acc-owner-select'), { target: { value: 'spouse' } });
+    expect(store.plan.accounts![1].name).toBe("Sam's Roth 401(k)");
+    await fireEvent.change(q(card1, '.acc-type-select'), { target: { value: 'hsa' } });
+    expect(store.plan.accounts![1].name).toBe("Sam's HSA 2");
+
+    // Change card 0 (earlier in list) to Roth, then Spouse -> avoids collision with a custom card 1 or vice versa
+    await fireEvent.change(q(card0, '.acc-type-select'), { target: { value: 'taxable' } });
+    expect(store.plan.accounts![0].name).toBe('Joint Taxable Brokerage');
+
+    // Customizing a card name stops auto-updating
+    await type(q(card0, '.account-name-input'), 'Vanguard Joint');
+    await fireEvent.change(q(card0, '.acc-owner-select'), { target: { value: 'spouse' } });
+    await fireEvent.change(q(card0, '.acc-type-select'), { target: { value: 'roth_ira' } });
+    expect(store.plan.accounts![0].name).toBe('Vanguard Joint');
+
+    // Changing Demographics updates untouched card 1 ("Sam's HSA 2") and keeps custom card 0
+    await fireEvent.click(document.getElementById('demographics-tab')!);
+    await type(document.getElementById('spouse_name') as HTMLInputElement, 'Taylor');
+    expect(store.plan.accounts![1].name).toBe("Taylor's HSA");
+    expect(store.plan.accounts![0].name).toBe('Vanguard Joint');
     stop();
   });
 });

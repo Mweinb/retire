@@ -1,6 +1,7 @@
 <!-- Tab 1: Demographics & Plan Details (enter.html #demographics). -->
 <script lang="ts">
-  import { applyMarriageToAccounts } from '../../plan/accountCard';
+  import { untrack } from 'svelte';
+  import { applyMarriageToAccounts, personLabels, syncAutoAccountNames } from '../../plan/accountCard';
   import { applyMarriageToSchedules } from '../../plan/scheduleRows';
   import { ensureTaxableAccountForLifeInsurance, newLifeInsurancePolicy, newPolicyId } from '../../plan/commit';
   import { getFloat } from '../../plan/coerce';
@@ -16,13 +17,26 @@
   let { plan = $bindable(), onNext }: Props = $props();
 
   const married = $derived(!!plan.is_married);
+  let lastPeople = untrack(() => personLabels(plan));
+
+  function capturePeople() {
+    lastPeople = personLabels(plan);
+  }
+
+  function commitNameSync() {
+    syncAutoAccountNames(plan, lastPeople);
+    lastPeople = personLabels(plan);
+  }
 
   // Toggling marriage picks the matching filing status (enter.js toggleSpouseSection).
   function onMarriedChange(e: Event) {
+    const prevPeople = personLabels(plan);
     const checked = (e.currentTarget as HTMLInputElement).checked;
     plan.is_married = checked;
     plan.filing_status = checked ? 'joint' : 'single';
     applyMarriageToAccounts(plan.accounts, checked);
+    syncAutoAccountNames(plan, prevPeople);
+    lastPeople = personLabels(plan);
     applyMarriageToSchedules(plan, checked);
   }
 
@@ -243,7 +257,8 @@
     <div class="row">
       <div class="col-md-6 mb-3">
         <label for="user_name" class="form-label">Your Name</label>
-        <input type="text" class="form-control" id="user_name" bind:value={plan.user_name} required />
+        <input type="text" class="form-control" id="user_name" bind:value={plan.user_name}
+          onfocus={capturePeople} onchange={commitNameSync} onblur={commitNameSync} required />
       </div>
       <div class="col-md-6 mb-3">
         <label for="user_age" class="form-label">Your Present Age</label>
@@ -280,7 +295,8 @@
       <div class="row">
         <div class="col-md-6 mb-3">
           <label for="spouse_name" class="form-label">Spouse's Name</label>
-          <input type="text" class="form-control" id="spouse_name" bind:value={plan.spouse_name} />
+          <input type="text" class="form-control" id="spouse_name" bind:value={plan.spouse_name}
+            onfocus={capturePeople} onchange={commitNameSync} onblur={commitNameSync} />
         </div>
         <div class="col-md-6 mb-3">
           <label for="spouse_age" class="form-label">Spouse's Present Age</label>

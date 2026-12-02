@@ -332,4 +332,36 @@ test.describe('Enter page', () => {
     await expect(accountCard(page, 'acc_g_roth').locator('.acc-employer-freq')).toHaveValue('monthly');
     await expect(accountCard(page, 'acc_g_roth').locator('.acc-employer-is-roth')).toBeChecked();
   });
+
+  test('new account default names track type and owner changes without duplicates and keep custom names', async ({ page }) => {
+    await openEnter(page);
+    await page.fill('#user_name', 'Pat');
+    await page.locator('#user_name').blur();
+    await page.check('#is_married');
+    await page.fill('#spouse_name', 'Sam');
+    await page.locator('#spouse_name').blur();
+
+    await openTab(page, 'assets');
+    await page.click('#btnAddAccount');
+    await page.click('#btnAddAccount');
+
+    const cards = page.locator('#accountsContainer .account-card-col');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.nth(0).locator('.account-name-input')).toHaveValue("Pat's 401(k)");
+    await expect(cards.nth(1).locator('.account-name-input')).toHaveValue("Pat's 401(k) 2");
+
+    await cards.nth(1).locator('.acc-type-select').selectOption('roth');
+    await expect(cards.nth(1).locator('.account-name-input')).toHaveValue("Pat's Roth 401(k)");
+    await cards.nth(1).locator('.acc-owner-select').selectOption('spouse');
+    await expect(cards.nth(1).locator('.account-name-input')).toHaveValue("Sam's Roth 401(k)");
+
+    await cards.nth(0).locator('.account-name-input').fill('Fidelity 401(k)');
+    await cards.nth(0).locator('.account-name-input').blur();
+    await cards.nth(0).locator('.acc-type-select').selectOption('roth');
+    await expect(cards.nth(0).locator('.account-name-input')).toHaveValue('Fidelity 401(k)');
+
+    await leaveViaManage(page);
+    const saved = await savedPlan(page);
+    expect(saved.accounts.map((a: any) => a.name)).toEqual(['Fidelity 401(k)', "Sam's Roth 401(k)"]);
+  });
 });

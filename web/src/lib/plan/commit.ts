@@ -1,7 +1,7 @@
 // Saving the Enter page: the browser-side counterpart of enter_view's POST handling
 // in core/views.py. Inputs bind straight to the plan, so instead of parsing a form
 // this applies the same coercions and derived fields to the edited plan in place.
-import { cardAccount, commitAccounts, type IdMaker, newAccountId, personLabels } from './accountCard';
+import { allOtherAccountNames, cardAccount, commitAccounts, type IdMaker, newAccountId, personLabels, uniqueDefaultName } from './accountCard';
 import { aggregateAccounts } from './accounts';
 import { syncAccountsToBalanceSheet } from './balanceSheet';
 import { commitBalanceSheet } from './bsSync';
@@ -34,7 +34,7 @@ export function newLifeInsurancePolicy(owner: 'user' | 'spouse' = 'user'): LifeI
 /** The account enter_view adds to receive life-insurance proceeds. */
 export function lifeInsuranceAccount(plan: Plan): Account {
   return {
-    name: 'Taxable Brokerage (Life Insurance Proceeds)',
+    name: uniqueDefaultName('Taxable Brokerage (Life Insurance Proceeds)', allOtherAccountNames(plan)),
     type: 'taxable',
     owner: 'user',
     balance: 0.0,
@@ -121,10 +121,10 @@ export function clientFieldErrors(plan: Plan): string[] {
   if (inflation < 0.0 || inflation > 50.0) errors.push('Inflation Rate % must be between 0% and 50%.');
 
   const people = personLabels(plan);
-  const priorNames: string[] = [];
-  for (const acc of plan.accounts ?? []) {
-    const view = cardAccount(acc ?? {}, people, priorNames, () => '');
-    priorNames.push(String(view.name ?? ''));
+  const accounts = plan.accounts ?? [];
+  for (let i = 0; i < accounts.length; i++) {
+    const acc = accounts[i];
+    const view = cardAccount(acc ?? {}, people, allOtherAccountNames(plan, { index: i, id: acc?.id }), () => '');
     const name = String(view.name ?? '').trim();
     if (!name) errors.push('Account Name is required.');
     const mean = view.return_mean as number | null;

@@ -1,6 +1,6 @@
 <!-- Tab 2: Accounts for Retirement (enter.html #assets). -->
 <script lang="ts">
-  import { duplicateAccountNames, newAccount, personLabels } from '../../plan/accountCard';
+  import { allOtherAccountNames, duplicateAccountNames, newAccount, personLabels } from '../../plan/accountCard';
   import type { Plan } from '../../plan/types';
   import AccountCard from './AccountCard.svelte';
   import TaxAssumptionsModal from './TaxAssumptionsModal.svelte';
@@ -62,7 +62,7 @@
       <AccountCard
         bind:account={plan.accounts![i]}
         {people}
-        priorNames={(plan.accounts ?? []).slice(0, i).map((a) => String(a?.name ?? ''))}
+        otherNames={allOtherAccountNames(plan, { index: i, id: plan.accounts?.[i]?.id })}
         duplicateName={dupKeys.get(nameOf(i).trim().toLowerCase()) ?? null}
         onDelete={() => removeAccount(i)}
         onShowAssumptions={() => (assumptionsOpen = true)}

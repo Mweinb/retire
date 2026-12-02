@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { InterviewState } from './interviewState.svelte';
   import type { Plan } from '../../../plan/types';
   import MoneyInput from '../../shared/MoneyInput.svelte';
   import PercentInput from '../../shared/PercentInput.svelte';
   import HelpPopover from '../../shared/HelpPopover.svelte';
-  import { applyMarriageToAccounts } from '../../../plan/accountCard';
+  import { applyMarriageToAccounts, personLabels, syncAutoAccountNames } from '../../../plan/accountCard';
   import { applyMarriageToSchedules } from '../../../plan/scheduleRows';
   import { newLifeInsurancePolicy, newPolicyId } from '../../../plan/commit';
   import { getFloat } from '../../../plan/coerce';
@@ -17,11 +18,24 @@
   let { wizard, plan = $bindable() }: Props = $props();
 
   const married = $derived(!!plan.is_married);
+  let lastPeople = untrack(() => personLabels(plan));
+
+  function capturePeople() {
+    lastPeople = personLabels(plan);
+  }
+
+  function commitNameSync() {
+    syncAutoAccountNames(plan, lastPeople);
+    lastPeople = personLabels(plan);
+  }
 
   function handleMarriageToggle(val: boolean) {
+    const prevPeople = personLabels(plan);
     plan.is_married = val;
     plan.filing_status = val ? 'joint' : 'single';
     applyMarriageToAccounts(plan.accounts, val);
+    syncAutoAccountNames(plan, prevPeople);
+    lastPeople = personLabels(plan);
     applyMarriageToSchedules(plan, val);
     if (val && plan.social_security && !plan.social_security.spouse_receiving && !plan.social_security.spouse_future_entitled && !plan.social_security.spouse_amount) {
       plan.social_security.spouse_future_entitled = true;
@@ -131,12 +145,16 @@
   }
 
   function onNext() {
+    commitNameSync();
     wizard.markAnswered(wizard.currentQuestionId);
     wizard.next(plan);
   }
 
   function onSkip() {
+    const prevPeople = personLabels(plan);
     wizard.applyDefaultAndSkip(wizard.currentQuestionId, plan);
+    syncAutoAccountNames(plan, prevPeople);
+    lastPeople = personLabels(plan);
   }
 </script>
 
@@ -157,6 +175,9 @@
             id="int_user_name"
             placeholder="e.g. Mike"
             bind:value={plan.user_name}
+            onfocus={capturePeople}
+            onchange={commitNameSync}
+            onblur={commitNameSync}
           />
         </div>
         <div class="col-sm-6">
@@ -258,6 +279,9 @@
             id="int_spouse_name"
             placeholder="e.g. Mary"
             bind:value={plan.spouse_name}
+            onfocus={capturePeople}
+            onchange={commitNameSync}
+            onblur={commitNameSync}
           />
         </div>
         <div class="col-sm-6">
