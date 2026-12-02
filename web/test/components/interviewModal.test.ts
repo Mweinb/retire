@@ -98,7 +98,10 @@ describe('Interview Modal Integration', () => {
     const modal = document.getElementById('guidedInterviewModal');
     expect(modal).not.toBeNull();
     expect(modal?.textContent).toContain('Step-by-Step Retirement Interview');
-    expect(modal?.textContent).toContain("Let's start with the basics. Who are we planning for?");
+    expect(modal?.textContent).toContain("Let's start with the basics.");
+    expect(modal?.textContent).not.toContain('Who are we planning for?');
+    const stageLabels = Array.from(modal!.querySelectorAll('.stage-label')).map((el) => el.textContent?.trim());
+    expect(stageLabels).toEqual(['Personal Info', 'Accounts', 'Spending', 'Income', 'Net Worth', 'Review']);
   });
 
   it('does not close the modal when dragging text selection from an input to the backdrop', async () => {
@@ -1998,6 +2001,32 @@ describe('Stage 5 Guided Walkthrough Fixes (Emergency Fund & Savings Goals)', ()
     // Confirm wizard advanced directly to review_skipped (Stage 6), skipping any rebalancing question
     expect(wizard.currentQuestionId).toBe('review_skipped');
     expect(wizard.currentStage(plan)).toBe(6);
+    cleanup();
+  });
+
+  it('shows updated state Social Security exemption label and help popover in Stage 1', async () => {
+    const wizard = new InterviewState();
+    wizard.goTo('state_tax_rate');
+    const plan: Plan = { state_tax_rate: 5, state_ss_exempt: true };
+
+    const r = render(Stage1Household, { wizard, plan });
+    const label = r.container.querySelector('label[for="int_state_ss_exempt"]');
+    expect(label).not.toBeNull();
+    expect(label?.textContent).toContain('Exempt Social Security from state income tax');
+
+    const popoverIcon = label?.querySelector('.help-popover');
+    expect(popoverIcon).not.toBeNull();
+    expect(r.container.querySelector('.help-popover-box')).toBeNull();
+
+    await fireEvent.mouseEnter(popoverIcon!);
+    flushSync();
+
+    const popover = r.container.querySelector('.help-popover-box');
+    expect(popover).not.toBeNull();
+    expect(popover?.textContent).toContain('Social Security State Exemption');
+    expect(popover?.textContent).toContain(
+      'Most U.S. states exempt Social Security benefits from state income taxes. Keep this checked if your state does not tax Social Security.'
+    );
     cleanup();
   });
 });

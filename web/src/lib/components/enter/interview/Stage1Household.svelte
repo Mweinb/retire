@@ -3,6 +3,7 @@
   import type { Plan } from '../../../plan/types';
   import MoneyInput from '../../shared/MoneyInput.svelte';
   import PercentInput from '../../shared/PercentInput.svelte';
+  import HelpPopover from '../../shared/HelpPopover.svelte';
   import { applyMarriageToAccounts } from '../../../plan/accountCard';
   import { applyMarriageToSchedules } from '../../../plan/scheduleRows';
   import { newLifeInsurancePolicy, newPolicyId } from '../../../plan/commit';
@@ -142,7 +143,7 @@
 <div class="stage-container py-2">
   {#if wizard.currentQuestionId === 'user_name_age'}
     <div class="question-card">
-      <h4 class="fw-bold text-primary mb-2">Let's start with the basics. Who are we planning for?</h4>
+      <h4 class="fw-bold text-primary mb-2">Let's start with the basics.</h4>
       <p class="text-secondary mb-4">
         Your age determines how many years your savings have left to grow before retirement, and how many years of living expenses they will need to support.
       </p>
@@ -334,7 +335,11 @@
               bind:checked={() => plan.state_ss_exempt ?? true, (v) => (plan.state_ss_exempt = v)}
             />
             <label class="form-check-label fw-semibold small" for="int_state_ss_exempt">
-              Exempt Social Security from state tax
+              Exempt Social Security from state income tax
+              <HelpPopover
+                title="Social Security State Exemption"
+                content="Most U.S. states exempt Social Security benefits from state income taxes. Keep this checked if your state does not tax Social Security."
+              />
             </label>
           </div>
         </div>

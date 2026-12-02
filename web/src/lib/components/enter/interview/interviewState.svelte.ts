@@ -52,7 +52,7 @@ export const ALL_QUESTIONS: QuestionMeta[] = [
 ];
 
 export const STAGES = [
-  { number: 1, name: 'You & Household', short: 'Household' },
+  { number: 1, name: 'You & Household', short: 'Personal Info' },
   { number: 2, name: 'Retirement Accounts', short: 'Accounts' },
   { number: 3, name: 'Retirement Spending', short: 'Spending' },
   { number: 4, name: 'Income & Social Security', short: 'Income' },
