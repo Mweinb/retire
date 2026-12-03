@@ -119,6 +119,30 @@ describe('BalanceSheetTests', () => {
     expect(calculateMarginalTaxRate({ filing_status: 'single', desired_spending: 60000.0, state_tax_rate: 5.0, balance_sheet: { marginal_tax_rate_override: 28.0 } })).toBe(28.0);
   });
 
+  it('marginal tax rate uses updated HOH cutoffs and age-65+ additional standard deduction', () => {
+    // HOH cutoffs: 201750 (24%->32%) and 256200 (32%->35%)
+    expect(calculateMarginalTaxRate({ filing_status: 'hoh', user_age: 40, desired_spending: 24150 + 201750 })).toBe(24.0);
+    expect(calculateMarginalTaxRate({ filing_status: 'hoh', user_age: 40, desired_spending: 24150 + 201760 })).toBe(32.0);
+    expect(calculateMarginalTaxRate({ filing_status: 'hoh', user_age: 40, desired_spending: 24150 + 256200 })).toBe(32.0);
+    expect(calculateMarginalTaxRate({ filing_status: 'hoh', user_age: 40, desired_spending: 24150 + 256210 })).toBe(35.0);
+
+    // Age 65+ additional standard deduction ($2,050 unmarried / $1,650 married per spouse)
+    expect(calculateMarginalTaxRate({ filing_status: 'single', user_age: 64, desired_spending: 18150 })).toBe(10.0);
+    expect(calculateMarginalTaxRate({ filing_status: 'single', user_age: 65, desired_spending: 18150 })).toBe(0.0);
+    expect(calculateMarginalTaxRate({ filing_status: 'hoh', user_age: 64, desired_spending: 26200 })).toBe(10.0);
+    expect(calculateMarginalTaxRate({ filing_status: 'hoh', user_age: 65, desired_spending: 26200 })).toBe(0.0);
+    // Married HOH only counts primary filer's age (IRC § 7703(b))
+    expect(calculateMarginalTaxRate({ is_married: true, filing_status: 'hoh', user_age: 64, spouse_age: 70, desired_spending: 26200 })).toBe(10.0);
+    expect(calculateMarginalTaxRate({ is_married: true, filing_status: 'hoh', user_age: 65, spouse_age: 70, desired_spending: 26200 })).toBe(0.0);
+    // Unmarried ignores stale spouse_age
+    expect(calculateMarginalTaxRate({ is_married: false, filing_status: 'single', user_age: 64, spouse_age: 70, desired_spending: 18150 })).toBe(10.0);
+    // MFJ: one vs both spouses 65+
+    expect(calculateMarginalTaxRate({ is_married: true, filing_status: 'joint', user_age: 64, spouse_age: 64, desired_spending: 33850 })).toBe(10.0);
+    expect(calculateMarginalTaxRate({ is_married: true, filing_status: 'joint', user_age: 65, spouse_age: 64, desired_spending: 33850 })).toBe(0.0);
+    expect(calculateMarginalTaxRate({ is_married: true, filing_status: 'joint', user_age: 65, spouse_age: 64, desired_spending: 35500 })).toBe(10.0);
+    expect(calculateMarginalTaxRate({ is_married: true, filing_status: 'joint', user_age: 65, spouse_age: 65, desired_spending: 35500 })).toBe(0.0);
+  });
+
   it('builds and parses a balance sheet', () => {
     const bs = buildDefaultBalanceSheet([
       { name: '401k Account', type: 'pretax', balance: 500000.0, contrib_amount: 20000.0 },

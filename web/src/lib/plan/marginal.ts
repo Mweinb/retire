@@ -1,23 +1,16 @@
 // Combined federal + state marginal tax rate shown on the balance sheet
 // (calculate_marginal_tax_rate / calculate_taxable_ss_forms in core/forms.py).
+import { FILING_STATUS_MAP, TAX_RATES_ARR, THRESHOLDS_BY_STATUS } from '../engine/constants';
 import { pyFloat, pyRound } from '../engine/py';
-import { calculateTaxableSs } from '../engine/tax';
-import { getBool } from './coerce';
+import { calculateTaxableSs, getStandardDeduction } from '../engine/tax';
+import { getBool, getInt } from './coerce';
 import { get, isObj, or, type Obj } from './pyutil';
-
-const THRESHOLDS: Record<string, number[]> = {
-  single: [12400, 50400, 105700, 201775, 256225, 640600],
-  joint: [24800, 100800, 211400, 403550, 512450, 768700],
-  hoh: [17700, 67450, 105700, 201775, 256225, 640600],
-};
-const STANDARD_DEDUCTION: Record<string, number> = { single: 16100, joint: 32200, hoh: 24150 };
-const RATES = [0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37];
 
 /** Same IRS worksheet as the engine's calculate_taxable_ss. */
 export const calculateTaxableSsForms = calculateTaxableSs;
 
 /**
- * Marginal rate (percent, 2 decimals) from the plan's filing status, taxable income
+ * Marginal rate (percent, 2 decimals) from the plan's filing status, ages, taxable income
  * streams, Social Security, desired spending and state tax, unless a valid manual
  * override (0–100) is set on the plan or its balance sheet.
  */
@@ -38,7 +31,7 @@ export function calculateMarginalTaxRate(data: unknown): number {
   const isMarried = getBool(data.is_married);
   let status = get(data, 'filing_status', isMarried ? 'joint' : 'single');
   status = ({ married_filing_jointly: 'joint', head_of_household: 'hoh' } as Obj)[status] ?? status;
-  if (!(status in THRESHOLDS)) status = isMarried ? 'joint' : 'single';
+  if (!(status in THRESHOLDS_BY_STATUS)) status = isMarried ? 'joint' : 'single';
 
   let streams = 0.0;
   const incomes = get(data, 'income_sources', []);
@@ -72,15 +65,21 @@ export function calculateMarginalTaxRate(data: unknown): number {
     }
   }
 
+  const userAge = getInt(data.user_age, 60);
+  const spouseAge = isMarried ? getInt(data.spouse_age, 60) : 60;
+  const statusCode = FILING_STATUS_MAP[status] ?? 0;
+  const stdDeduction = getStandardDeduction(statusCode, userAge, spouseAge, true, isMarried, isMarried);
+
   const guaranteed = streams + calculateTaxableSsForms(streams, totalSs, status);
   const desired = pyFloat(or(get(data, 'desired_spending', 60000.0), 0.0));
   const base = Math.max(desired, guaranteed);
-  const taxable = Math.max(0.0, base - (STANDARD_DEDUCTION[status] ?? 16100));
+  const taxable = Math.max(0.0, base - stdDeduction);
   if (taxable <= 0.0) return 0.0;
 
-  let fedRate = RATES[0];
-  for (const [i, threshold] of THRESHOLDS[status].entries()) {
-    if (taxable > threshold) fedRate = i + 1 < RATES.length ? RATES[i + 1] : RATES[RATES.length - 1];
+  let fedRate = TAX_RATES_ARR[0];
+  const thresholds = THRESHOLDS_BY_STATUS[status][0];
+  for (let i = 0; i < thresholds.length; i++) {
+    if (taxable > thresholds[i]) fedRate = i + 1 < TAX_RATES_ARR.length ? TAX_RATES_ARR[i + 1] : TAX_RATES_ARR[TAX_RATES_ARR.length - 1];
     else break;
   }
   const stateRate = pyFloat(or(get(data, 'state_tax_rate', 0.0), 0.0)) / 100.0;

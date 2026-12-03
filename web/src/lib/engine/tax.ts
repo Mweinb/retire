@@ -1,6 +1,8 @@
 // Federal/state tax helpers and the RMD/tax/withdrawal waterfall shared by the
 // deterministic engine and the Monte Carlo kernel (core/runs.py).
 import {
+  ADDL_STD_DEDUCTION_2026_MARRIED,
+  ADDL_STD_DEDUCTION_2026_UNMARRIED,
   LTCG_RATES_ARR,
   LTCG_THRESHOLDS_HOH_ARR,
   LTCG_THRESHOLDS_JOINT_ARR,
@@ -80,6 +82,30 @@ export const njitCalculatePreferentialTax = calculatePreferentialTax;
 
 export function njitCalculateTaxableSs(agiExSs: number, ssBenefits: number, filingStatusCode: number): number {
   return taxableSs(agiExSs, ssBenefits, filingStatusCode === 1);
+}
+
+/**
+ * 2026 federal standard deduction including the IRC § 63(f) age-65+ addition
+ * ($2,050 unmarried / $1,650 married per qualifying living spouse).
+ */
+export function getStandardDeduction(
+  filingStatusCode: number,
+  userAgeT: number,
+  spouseAgeT: number,
+  userAlive: boolean,
+  spouseAlive: boolean,
+  isMarried: boolean,
+): number {
+  if (filingStatusCode === 1) {
+    let addl = 0;
+    if (userAlive && userAgeT >= 65) addl += ADDL_STD_DEDUCTION_2026_MARRIED;
+    if (isMarried && spouseAlive && spouseAgeT >= 65) addl += ADDL_STD_DEDUCTION_2026_MARRIED;
+    return STD_DEDUCTION_2026_JOINT + addl;
+  }
+  const base = filingStatusCode === 2 ? STD_DEDUCTION_2026_HOH : STD_DEDUCTION_2026_SINGLE;
+  // After first death, njitSpousalRollover downgrades filing status to Single; only the living filer's age counts.
+  const primary65 = (userAlive && userAgeT >= 65) || (!userAlive && isMarried && spouseAlive && spouseAgeT >= 65);
+  return base + (primary65 ? ADDL_STD_DEDUCTION_2026_UNMARRIED : 0);
 }
 
 /** Returns [ord_tax, pref_tax, total]. */
@@ -295,20 +321,19 @@ export function njitRmdTaxWithdraw(
 
   let baseThr: Float64Array;
   let baseLtcg: Float64Array;
-  let stdDeductionT: number;
   if (filingStatusCode === 1) {
     baseThr = THRESHOLDS_JOINT_ARR;
     baseLtcg = LTCG_THRESHOLDS_JOINT_ARR;
-    stdDeductionT = STD_DEDUCTION_2026_JOINT * infFactor;
   } else if (filingStatusCode === 2) {
     baseThr = THRESHOLDS_HOH_ARR;
     baseLtcg = LTCG_THRESHOLDS_HOH_ARR;
-    stdDeductionT = STD_DEDUCTION_2026_HOH * infFactor;
   } else {
     baseThr = THRESHOLDS_SINGLE_ARR;
     baseLtcg = LTCG_THRESHOLDS_SINGLE_ARR;
-    stdDeductionT = STD_DEDUCTION_2026_SINGLE * infFactor;
   }
+  const stdDeductionT = getStandardDeduction(
+    filingStatusCode, userAgeT, spouseAgeT, userAlive, spouseAlive, isMarried,
+  ) * infFactor;
   const thresholdsT = thrScratch;
   const ltcgThresholdsT = ltcgScratch;
   for (let i = 0; i < 6; i++) thresholdsT[i] = baseThr[i] * infFactor;

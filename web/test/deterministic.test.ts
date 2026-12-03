@@ -105,3 +105,58 @@ describe('Social Security zero defaults', () => {
     expect(rowsZero.every((r) => !r.milestones.some((m: string) => m.includes('SS')))).toBe(true);
   });
 });
+
+describe('age-65+ standard deduction across aging and first death', () => {
+  it('activates indexed $1,650/$3,300 MFJ additions and switches to survivor $2,050 Single addition after death', () => {
+    const plan = {
+      current_year: 2026,
+      user_age: 64,
+      user_retirement_age: 64,
+      user_age_death: 66,
+      is_married: true,
+      spouse_age: 63,
+      spouse_retirement_age: 63,
+      spouse_age_death: 68,
+      filing_status: 'joint',
+      desired_spending: 10000,
+      survivor_spending: 10000,
+      adjust_spending_inflation: true,
+      inflation_rate: 3,
+      // Constant $40,000 real ($40k * 1.03^t nominal) taxable pension, paid regardless of which spouse dies
+      income_sources: [
+        {
+          name: 'Pension',
+          amount: 40000,
+          frequency: 'annual',
+          start_age_type: 'specified',
+          start_age_specified: 64,
+          end_age_type: 'death',
+          subject_to_tax: true,
+          has_survivor_benefit: true,
+          survivor_benefit_pct: 100,
+          adjust_type: 'inflation',
+        },
+      ],
+      pretax_assets: { present_balance: 0, return_mean: 0, return_std: 0 },
+      roth_assets: { present_balance: 0, return_mean: 0, return_std: 0 },
+      taxable_assets: {
+        present_balance: 0, return_mean: 0, return_std: 0,
+        dividend_yield: 0, qualified_dividend_pct: 0, interest_yield: 0, capital_gains_dist_rate: 0,
+      },
+      hsa_assets: { present_balance: 0, return_mean: 0, return_std: 0 },
+    };
+
+    const rows = runDeterministic(plan);
+    expect(rows).toHaveLength(6);
+
+    // t=0 (64/63): Joint base $32,200 -> taxable $40,000 - $32,200 = $7,800 @ 10% = $780
+    expect(rows[0].tax_breakdown.fed_ordinary_tax).toBeCloseTo(780, 6);
+    // t=1 (65/64): Joint + 1x$1,650 = $33,850 * 1.03 -> taxable ($40,000 - $33,850) * 1.03 = $6,150 * 1.03 @ 10%
+    expect(rows[1].tax_breakdown.fed_ordinary_tax).toBeCloseTo(615 * 1.03, 6);
+    // t=2 (66/65): Joint + 2x$1,650 = $35,500 * 1.03^2 -> taxable ($40,000 - $35,500) * 1.03^2 = $4,500 * 1.03^2 @ 10%
+    expect(rows[2].tax_breakdown.fed_ordinary_tax).toBeCloseTo(450 * 1.03 ** 2, 6);
+    // t=3 (user dead, spouse 66): Single + $2,050 = $18,150 * 1.03^3 -> taxable ($40,000 - $18,150) * 1.03^3 = $21,850 * 1.03^3
+    // Single 10% cap is $12,400 * 1.03^3 -> $12,400*0.10 + $9,450*0.12 = $2,374 * 1.03^3
+    expect(rows[3].tax_breakdown.fed_ordinary_tax).toBeCloseTo(2374 * 1.03 ** 3, 6);
+  });
+});

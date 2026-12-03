@@ -47,20 +47,22 @@ export function getSingleLifeDivisor(initialAge: number, yearsElapsed: number): 
   return Math.max(1.0, divisor);
 }
 
-// 2026 federal income tax brackets
+// 2026 federal income tax brackets (IRS Rev. Proc. 2025-32)
 export const STD_DEDUCTION_2026_SINGLE = 16100;
 export const STD_DEDUCTION_2026_JOINT = 32200;
 export const STD_DEDUCTION_2026_HOH = 24150;
+export const ADDL_STD_DEDUCTION_2026_UNMARRIED = 2050;
+export const ADDL_STD_DEDUCTION_2026_MARRIED = 1650;
 
 export const THRESHOLDS_SINGLE_ARR = new Float64Array([12400.0, 50400.0, 105700.0, 201775.0, 256225.0, 640600.0]);
 export const THRESHOLDS_JOINT_ARR = new Float64Array([24800.0, 100800.0, 211400.0, 403550.0, 512450.0, 768700.0]);
-export const THRESHOLDS_HOH_ARR = new Float64Array([17700.0, 67450.0, 105700.0, 201775.0, 256225.0, 640600.0]);
+export const THRESHOLDS_HOH_ARR = new Float64Array([17700.0, 67450.0, 105700.0, 201750.0, 256200.0, 640600.0]);
 export const TAX_RATES_ARR = new Float64Array([0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37]);
 
-// 2026 preferential long-term capital gains / qualified dividends brackets
-export const LTCG_THRESHOLDS_SINGLE_ARR = new Float64Array([50400.0, 554600.0]);
-export const LTCG_THRESHOLDS_JOINT_ARR = new Float64Array([100800.0, 623900.0]);
-export const LTCG_THRESHOLDS_HOH_ARR = new Float64Array([67450.0, 589200.0]);
+// 2026 preferential long-term capital gains / qualified dividends brackets (IRS Rev. Proc. 2025-32)
+export const LTCG_THRESHOLDS_SINGLE_ARR = new Float64Array([49450.0, 545500.0]);
+export const LTCG_THRESHOLDS_JOINT_ARR = new Float64Array([98900.0, 613700.0]);
+export const LTCG_THRESHOLDS_HOH_ARR = new Float64Array([66200.0, 579600.0]);
 export const LTCG_RATES_ARR = new Float64Array([0.0, 0.15, 0.20]);
 
 /** Ordinary and LTCG thresholds by filing-status string, for the non-njit helpers. */
