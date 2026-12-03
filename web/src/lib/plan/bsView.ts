@@ -123,7 +123,7 @@ export const hasRateOverride = (bs: BalanceSheetObj): boolean => {
 /** The rate used for deferred tax: the override, else the automatic rate (else 24%). */
 export function effectiveTaxRate(bs: BalanceSheetObj, autoRate: number): number {
   if (hasRateOverride(bs)) return parseFloat(String(bs.marginal_tax_rate_override));
-  return autoRate || 24.0;
+  return Number.isFinite(autoRate) ? autoRate : 24.0;
 }
 
 export type CpiSeries = Record<string, number>;

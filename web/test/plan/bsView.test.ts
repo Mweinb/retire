@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { syncAllTabs } from '../../src/lib/plan/bsSync';
 import {
   addCategoryAccount, addDebt, addGoalAccount, addGoalGroup, addMortgage, addPeriod, addProperty, calcDelta, chartSeries,
-  cpiPriorMonth, duplicateSheetNames, effectiveTarget, emergencyStatus, filterPeriodsByFrequency, kpis, periodLabel,
-  periodTotals, removePeriod, setViewMode, suggestNextPeriod, toggleCategory, viewModeState, visiblePeriods,
+  cpiPriorMonth, duplicateSheetNames, effectiveTarget, effectiveTaxRate, emergencyStatus, filterPeriodsByFrequency, kpis,
+  periodLabel, periodTotals, removePeriod, setViewMode, suggestNextPeriod, toggleCategory, viewModeState, visiblePeriods,
 } from '../../src/lib/plan/bsView';
 import type { Plan } from '../../src/lib/plan/types';
 import { loadPlanFixture } from '../fixtures';
@@ -107,6 +107,15 @@ describe('totals', () => {
 
     const s = chartSeries(bs, 25);
     expect(s.other).toEqual([0, 0, 45000]);
+  });
+
+  it('uses autoRate including 0%, honors overrides, and falls back to 24% when autoRate is non-finite', () => {
+    expect(effectiveTaxRate({}, 0)).toBe(0);
+    expect(effectiveTaxRate({}, 22)).toBe(22);
+    expect(effectiveTaxRate({}, Number.NaN)).toBe(24.0);
+    expect(effectiveTaxRate({ marginal_tax_rate_override: 0 }, 22)).toBe(0);
+    expect(effectiveTaxRate({ marginal_tax_rate_override: 18.5 }, 0)).toBe(18.5);
+    expect(effectiveTaxRate({ marginal_tax_rate_override: null }, 0)).toBe(0);
   });
 });
 
