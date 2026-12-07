@@ -11,12 +11,12 @@ export interface QuestionMeta {
 
 export const ALL_QUESTIONS: QuestionMeta[] = [
   // Stage 1
-  { id: 'user_name_age', stage: 1, title: 'Your Name & Present Age', defaultDescription: 'Name: You, Present Age: 60' },
+  { id: 'user_name_age', stage: 1, title: 'Your Name & Present Age', defaultDescription: 'Keep current name & age (defaults: Age 60)' },
   { id: 'user_ret_age', stage: 1, title: 'Your Target Retirement Age', defaultDescription: 'Retirement Age: 65' },
-  { id: 'user_death_age', stage: 1, title: 'Planning Horizon / Lifespan', defaultDescription: 'Plan through age 95' },
+  { id: 'user_death_age', stage: 1, title: 'Planning Horizon / Lifespan', defaultDescription: 'Keep current lifespan (default: Age 90)' },
   { id: 'is_married', stage: 1, title: 'Planning Solo or as a Couple', defaultDescription: 'Single / Individual' },
-  { id: 'spouse_name_age', stage: 1, title: "Spouse's Name & Age", defaultDescription: 'Name: Spouse, Present Age: 60' },
-  { id: 'spouse_ret_death', stage: 1, title: "Spouse's Retirement Age & Lifespan", defaultDescription: 'Retire at 65, Plan through 95' },
+  { id: 'spouse_name_age', stage: 1, title: "Spouse's Name & Age", defaultDescription: 'Keep current spouse name & age (defaults: Age 60)' },
+  { id: 'spouse_ret_death', stage: 1, title: "Spouse's Retirement Age & Lifespan", defaultDescription: 'Keep current spouse retirement & lifespan (defaults: 65 / 90)' },
   { id: 'state_tax_rate', stage: 1, title: 'State Income Tax Rate', defaultDescription: '0% State Tax, SS Exempt' },
   { id: 'life_insurance', stage: 1, title: 'Life Insurance Protection', defaultDescription: 'No life insurance policies' },
 
@@ -29,8 +29,8 @@ export const ALL_QUESTIONS: QuestionMeta[] = [
 
   // Stage 3
   { id: 'spending_start', stage: 3, title: 'Retirement Spending Start Age', defaultDescription: 'Starts at retirement' },
-  { id: 'spending_desired', stage: 3, title: 'Desired Regular Retirement Spending', defaultDescription: '$60,000 / year (inflation-adjusted)' },
-  { id: 'spending_survivor', stage: 3, title: 'Surviving Spouse Living Expenses', defaultDescription: '$50,000 / year' },
+  { id: 'spending_desired', stage: 3, title: 'Desired Regular Retirement Spending', defaultDescription: 'Keep current spending (inflation-adjusted)' },
+  { id: 'spending_survivor', stage: 3, title: 'Surviving Spouse Living Expenses', defaultDescription: 'Keep current, or 85% of desired spending' },
   { id: 'spending_milestones', stage: 3, title: 'Milestone & Irregular Expenses', defaultDescription: 'No milestone expenses added' },
 
   // Stage 4

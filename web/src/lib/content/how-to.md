@@ -11,13 +11,13 @@ The Retirement Calculator helps you answer one central question: **Will your sav
 ### 1. Choose How to Enter Your Data
 At the top of the **Enter Data** page, choose the method that best matches your comfort level:
 
-- **Start Guided Walkthrough (Recommended for Beginners):** Click the **"Start Guided Walkthrough"** button in the banner at the top of the page. This opens a friendly, step-by-step interview wizard that asks plain-English questions across 6 stages (You & Household, Retirement Accounts, Spending, Income, Net Worth, and Review). You can skip questions at any time, jump between categories, and review your answers before launching your first simulation.
+- **Start Guided Walkthrough (Recommended for Beginners):** Click the **"Start Guided Walkthrough"** button in the banner at the top of the page. This opens a friendly, step-by-step interview wizard that asks plain-English questions across 6 stages (You & Household, Retirement Accounts, Retirement Spending, Income & Social Security, Net Worth & Other Goals, and Review & Run). You can skip questions at any time, jump between categories, and review your answers before launching your first simulation.
 - **Direct Tab-by-Tab Data Entry:** If you prefer working directly with the forms, use the section tabs across the top:
   - **Simple Mode:** Click the mode toggle to hide advanced volatility settings, taxable account tax drawers, other taxes, and the optional balance sheet/rebalancing tabs for a streamlined form experience.
   - **Advanced Mode (Default):** Unlocks all tools, including account volatility controls, detailed tax-treatment drawers, custom tax surcharges (IRMAA/NIIT), historical net worth tracking on the Personal Balance Sheet, and Portfolio Rebalancing.
 
 ### 2. Enter Your Core Plan (Key Tabs)
-1. **Demographics & Plan Details:** Enter your current age, planned retirement age, and expected lifespan (and spouse’s details if married). Set your tax filing status, state income tax rate, and expected inflation rate.
+1. **Demographics & Plan Details:** Enter your current age, planned retirement age, and expected lifespan (and spouse’s details if married), life insurance policies (if any), tax filing status, state income tax rate, Social Security state tax exemption, and expected inflation rate.
 2. **Accounts for Retirement:** Click **"+ Add Account"** to create an individual Account Card for each account earmarked for retirement:
    - Pre-Tax (401(k) / 403(b) / SIMPLE IRA)
    - Pre-Tax (Traditional) IRA
@@ -32,16 +32,16 @@ At the top of the **Enter Data** page, choose the method that best matches your 
    - **Regular Retirement Spending:** Enter your baseline desired annual spending in retirement (in today’s dollars).
    - **Additional Spending:** Enter milestone or non-annual expenses (such as buying a car every 7 years, college tuition, or home renovations).  
      *(Note: Milestone spending before retirement should only be included if it will be drawn from your Accounts for Retirement; regular pre-retirement living expenses are assumed to be covered by ongoing job income.)*
-4. **Social Security & Income Streams:** Specify claiming ages and benefit amounts for Social Security (or select "Not eligible"), plus any defined-benefit pensions, annuities, or rental income.
+4. **Social Security & Income Streams:** Enter Social Security claiming ages and amounts in today's dollars (or indicate if not eligible), plus any defined-benefit pensions, annuities, or rental income.
 
 ### 3. Run & Interpret Your Simulation
 Use the green **Run Simulation** rocket button on the persistent **Plan Summary Bar** at the bottom of the screen:
-- **Regular Simulation:** Computes your **Probability of Plan Success** displayed on an intuitive visual radial gauge, accompanied by a color-coded **Plan Assessment** (High Confidence, Solid Foundation, Moderate Risk, or Shortfall Risk) and ending wealth percentiles.
+- **Regular Simulation:** Computes your **Probability of Plan Success** displayed on an intuitive visual radial gauge, accompanied by a color-coded **Plan Assessment** (High Confidence, Solid Foundation, Moderate Risk, or Shortfall Risk) and ending wealth percentiles (under **Show Further Detail**).
 - **Maximum Regular Retirement Spending Simulation (Goal Seeking):** Solves for the **highest annual spending** your portfolio can sustain at your target confidence level (e.g., an 85% or 90% success rate). Click **"Adopt into Plan"** to apply this spending directly to your plan and switch to a regular simulation.
 - **Earliest Retirement Age Simulation:** Solves for the **earliest age and calendar year** you can retire at your target confidence level, including coordination strategies and an interactive trade-off explorer for married couples. Click **"Adopt into Plan"** to update your retirement age immediately.
 - **Guardrails Simulation:** Lets your regular retirement spending **adjust with your portfolio** instead of staying fixed: it rises with inflation, is cut 10% when withdrawals run too high and raised 10% when they run low. Solves for the **highest starting spending** that succeeds 99% of the time under those rules, or runs the rules from the spending you entered.
 - **Projections, Cash Flows & Charts (Dual Scenarios):** Review year-by-year account balances, income, living costs, taxes, and exact withdrawals from each account type. When running a solved simulation (Maximum Regular Retirement Spending, Earliest Retirement, or Guardrails solving for starting spending), toggle between the **Solved Scenario** and the **Original Baseline Plan** to see how the solved numbers compare to your starting plan.
-- **Stress Test:** See how your plan would have survived historical crashes like the 2000 Dot-Com bust or the 2008 Financial Crisis.
+- **Stress Test:** See how your plan would have survived historical crashes like the 2000 Dot-Com bust or the 2007–2009 Great Recession.
 - **Print / Export Report:** Click the print button at the top of the Results page to generate a clean executive PDF report.
 
 ### 4. Save Your Work & Themes
@@ -58,9 +58,9 @@ Use the green **Run Simulation** rocket button on the persistent **Plan Summary 
 - **Comprehensive Simulation Engine:** Uses three complementary methods to test your retirement plan:
   - **Monte Carlo Engine:** Simulates thousands of randomized market return sequences to measure how sequence-of-returns risk affects your portfolio over your entire lifespan.
   - **Deterministic Projections:** Models your year-by-year account growth and detailed cash flows using the average expected return assigned to each account.
-  - **Historical Stress Testing:** Re-runs your retirement timeline by inserting the actual market conditions of historical financial crises (e.g., 2000 Dot-Com, 2008 Financial Crisis, 1970s Stagflation) starting at your retirement year.
+  - **Historical Stress Testing:** Re-runs your retirement timeline by inserting the actual market conditions of historical financial crises (e.g., 2000–2012 Dot-Com, 2007–2009 Great Recession, 1973–1982 Stagflation) starting at your retirement year.
 - **Four Simulation Modes:**
-  - **Regular Simulation:** You supply your desired annual spending; the app calculates your probability of success and displays an assessment with ending wealth percentiles.
+  - **Regular Simulation:** You supply your desired annual spending; the app calculates your probability of success and displays an assessment with ending wealth percentiles (under **Show Further Detail**).
   - **Maximum Regular Retirement Spending Simulation (Goal Seeking):** You specify a target success rate (e.g., 85%); the engine solves for the maximum sustainable annual spending.
   - **Earliest Retirement Age Simulation:** You specify a target success rate; the engine solves for the earliest age and calendar year you can retire. For married couples, multiple coordination strategies and an interactive trade-off frontier explorer are provided.
   - **Guardrails Simulation:** Regular retirement spending follows dynamic rules instead of a fixed inflation-indexed amount. The engine solves for the maximum starting spending with a 99% success rate under the rules, or, if you choose, applies the rules to your own desired spending.
@@ -135,7 +135,7 @@ When working directly with the page tabs, you can toggle between two view modes:
 - **Standard Account Card Fields:**
   - **Owner:** You or your spouse.
   - **Present Balance:** Current market value.
-  - **Future Contributions / Future Employee Contributions & Future Employer Contributions:** Dollar amount and frequency (Annual, Monthly, One-Time) for your contributions — plus **Future Employer Contributions** and frequency on Pre-Tax workplace, Roth workplace, and HSA cards (with a per-account switch on Roth workplace accounts for whether employer contributions are treated as Pre-Tax or Roth) — sharing the card's contribution start age, contribution end age (or "at retirement"), and inflation adjustment toggle.
+  - **Future Contributions / Future Employee Contributions & Future Employer Contributions:** Dollar amount and frequency (Annual, Monthly, One-Time) for your contributions — plus **Future Employer Contributions** and frequency on Pre-Tax workplace, Roth workplace, and HSA cards (with a per-account switch on Roth workplace accounts for whether employer contributions are treated as Pre-Tax or Roth) — sharing the card's inflation adjustment toggle, contribution start age, and contribution end age (recurring contributions run through the end age; **One-Time** contributions occur at Contribution Start Age, or at **First Death** if selected).
 - **Inherited Accounts (Inherited Pre-Tax & Inherited Roth):**
   - **Contributions Prohibited:** Under IRS rules, contributions cannot be made to inherited accounts. Contribution fields are replaced with inherited account parameters.
   - **Year of Death / Inherited:** Enter the year the original account owner passed away (or when the account was inherited). The card displays a dynamic clock indicating the number of years remaining on your distribution window.
@@ -144,7 +144,7 @@ When working directly with the page tabs, you can toggle between two view modes:
     - *Lifetime Stretch (Pre-2020 / Eligible Designated Beneficiary - EDB):* Select if the original owner died before 2020, or if the beneficiary is an Eligible Designated Beneficiary who is disabled or chronically ill, or not more than 10 years younger than the decedent. Annual RMDs are calculated across the beneficiary's single life expectancy (IRS Single Life Table I) using the non-recalculation method (subtracting 1.0 from the initial factor each subsequent year).
     - *Minor Child of Decedent (EDB):* Annual Single Life Table RMDs (non-recalculation method) until the child turns 21. The 10-year rule then applies, with annual RMDs continuing, and the account must be emptied by the end of the year the child turns 31.
     - *Surviving Spouse (EDB):* For a spouse who is the sole beneficiary and keeps the account as an inherited IRA. RMDs use the spouse's Single Life Table factor, recalculated at the spouse's age each year. If the decedent died before their RBD, enter the decedent's birth year: RMDs then need not start until the year the decedent would have reached RMD age (73 or 75), and the spouse may elect the Uniform Lifetime Table instead (the Single Life Table is used below age 72, which the Uniform table does not cover). A spouse may instead roll the account into their own IRA; enter a rolled-over account as a regular Pre-Tax or Roth account.
-    - *5-Year Rule (Estate / Non-Designated):* Applies to non-designated beneficiaries (such as an estate, charity, or non-qualifying trust) when the owner died before their Required Beginning Date, or where specified by plan documents. The account must be fully emptied within 5 years.
+    - *5-Year Rule (Estate / Non-Designated):* Applies to non-designated beneficiaries (such as an estate, charity, or non-qualifying trust) when the owner died before their Required Beginning Date, or where specified by plan documents. The account must be fully emptied by December 31 of the 5th year following the owner's death.
   - **Decedent Reached Required Beginning Date (RBD) (Inherited Pre-Tax Only):**
     - Under IRS regulations, if the decedent reached their RBD prior to death, annual RMDs are mandatory during years 1–9 of the 10-year rule based on the beneficiary's single life expectancy, with the remaining balance distributed in Year 10.
     - If the decedent died *before* reaching their RBD, annual RMDs are *not* required during years 1–9; only the full liquidation by Year 10 is required.
@@ -154,10 +154,10 @@ When working directly with the page tabs, you can toggle between two view modes:
     - *Equalized / Ratable (1/Nth):* Distributes roughly equal proportions (1/10th, 1/9th, ..., 1/2, 1/1) of the remaining balance each year to smooth withdrawals and mitigate jumping into higher income tax brackets.
   - **Each Account Keeps Its Own Rules:** Several inherited accounts are modeled separately, each with its own death year, rule and closing deadline.
   - **Successor Beneficiary:** If the beneficiary dies first in a married plan, the surviving spouse inherits the account as successor beneficiary. Any annual RMDs continue on the original schedule, and the account must be emptied by the original deadline or by the end of the 10th year after the beneficiary's death, whichever comes first.
-- **Expected Return & Volatility:** Enter your expected average annual return. In Advanced Mode, choose a volatility (standard deviation) preset—Low (4.5%), Moderate (9.5%), High (16.0%)—or specify a custom percentage.
+- **Expected Return & Volatility:** Enter your expected average annual return. In Advanced Mode, choose a volatility (standard deviation) preset—Low (4.5%), Moderate (9.5%), High (16.0%)—or choose **User Specified** to enter a custom percentage.
 - **Taxable Account Tax Treatment (Advanced Mode):** For taxable brokerage accounts, expand the tax drawer to inspect or adjust the app's default tax assumptions:
   - Dividend yield (default 2.0%) and qualified dividend share (default 85%).
-  - Interest yield (default 0.0% for equity accounts; cash accounts default to 100% ordinary interest).
+  - Interest yield (defaults to 0.0%; enter your expected yield for cash or fixed-income accounts).
   - Annual capital gains distribution rate (default 0.5%).
   - Initial cost basis ratio (default 70% of balance, meaning 30% is unrealized capital gain).
   - Community property state election (governing spousal basis step-up upon the first death).
@@ -182,8 +182,8 @@ When working directly with the page tabs, you can toggle between two view modes:
 
 - **Social Security:** For both you and your spouse:
   - Indicate whether you are currently receiving benefits.
-  - If not receiving, specify whether you will become entitled in the future or are **not eligible** for benefits.
-  - If entitled, set your planned claiming age (62–70), initial benefit amount, and payment frequency (Monthly or Annual).
+  - If not receiving, indicate whether you will become entitled in the future (otherwise select **No** to omit Social Security benefits).
+  - If entitled, set your planned claiming age (62–70), estimated initial benefit in today's dollars (inflation-adjusted automatically), and payment frequency (Monthly or Annual). For married couples, when the first spouse dies, the survivor automatically steps up to the higher of the two Social Security benefits.
 - **Other Income Streams & Benefits:** Enter non-portfolio income received after retirement spending begins:
   - Defined-benefit pensions, commercial annuities, rental income, consulting work, or a spouse's continuing job income.
   - Configure payment amount, frequency, start age, end age, and survivor continuation percentage.
@@ -197,10 +197,12 @@ When working directly with the page tabs, you can toggle between two view modes:
   - These accounts are included in your Gross and Liquid Net Worth, but are **excluded from retirement assets** modeled in the simulation engine.
 - **Net Worth Metrics:** Displays a clear hierarchy of financial strength:
   - **Gross Net Worth:** All assets minus total debts.
-  - **Liquid Net Worth:** Cash, taxable brokerage, and other non-retirement accounts (excluding real estate equity).
-  - **Liquid Net Worth (Net of Deferred Tax & Sinking Funds):** Liquid assets reduced by estimated deferred income tax on pre-tax balances and earmarked savings goal funds.
-  - **Retirement Savings (Net of Deferred Tax):** Value of dedicated retirement accounts only, net of estimated deferred income tax.
+  - **Liquid Net Worth (Gross Liquid Net Worth):** All non-real-estate asset accounts (retirement accounts, cash, emergency funds, sinking funds, and other accounts), excluding real estate equity and debts.
+  - **Liquid Net Worth (Net of Deferred Tax & Sinking Funds):** Liquid assets minus estimated deferred income tax on pre-tax balances and Goal Sinking Funds (keeping Emergency Funds).
+  - **Retirement Savings (Net of Income Tax):** Dedicated retirement accounts (Pre-Tax, Roth, Taxable, HSA) net of estimated deferred income tax on pre-tax balances.
   - **Home Equity & Total Debts.**
+- **Two-Way Retirement Sync (`For Retirement?`):** Checking or unchecking **For Retirement?** on a Balance Sheet row automatically syncs that account with **Accounts for Retirement** (for compatible account types).
+- **Est Deferred Income Tax Override:** Click the **Est Deferred Income Tax** percentage on the Balance Sheet summary to override the auto-calculated combined federal + state rate used for after-tax net worth rows.
 - **Savings Goals (Sinking Funds) & Emergency Funds:**
   - Create dedicated goals (Emergency Reserve, Vacation Fund, New Vehicle), assign target dollar amounts, and link multiple accounts to each goal.
   - **CPI-U Auto-Inflation:** Toggle whether your target amount automatically adjusts to the date of the latest-dated balance sheet column (or the latest available prior index) based on historical U.S. Consumer Price Index (CPI-U) data.
@@ -212,7 +214,7 @@ When working directly with the page tabs, you can toggle between two view modes:
 - **4-Step Process:**
   1. **Choose Accounts:** Select which investment accounts to include (debts and real estate equity are excluded automatically).
   2. **Set Target Allocation & Tolerance:**
-     - **Custom Investment Classes:** Click **"+Add Investment Class"** to add custom asset classes (e.g. Gold, Collectibles, Large Cap Value, REITs, Crypto) with custom names, target percentages, and color tags. Existing classes can be edited, re-weighted, or deleted.
+     - **Custom Investment Classes:** Click **"Add Investment Class"** to add custom asset classes (e.g. Gold, Collectibles, Large Cap Value, REITs, Crypto) with custom names, target percentages, and color tags. Existing classes can be edited, re-weighted, or deleted.
      - **Corridor & Tolerance:** Set your relative tolerance corridor (e.g., ±10%).
      - **Rebalancing Strategy:** Choose between *Full Rebalance (Return to 100% Target)* or *Minimal-Trade (Return to Boundary)*.
      - **Smart Cash Flow (Optional):** Enter cash you plan to deposit or withdraw; the engine prioritizes deploying cash to underweight classes first, reducing required sales.
@@ -223,10 +225,10 @@ When working directly with the page tabs, you can toggle between two view modes:
 
 ### 2. Simulation Results Page
 
-- **Quick Subpage Navigation:** When in Advanced Mode, the header of the Results page includes direct tabs for **Balance Sheet (optional)** and **Rebalance (optional)**, letting you navigate without having to return to Enter Data.
+- **Quick Subpage Navigation:** When in Advanced Mode, the header of the Results page includes direct tabs for **Balance Sheet (optional)** and **Rebalance (optional)**, letting you jump directly to those tabs on the Enter Data page.
 - **Print / Export Executive Report:** Click **"Print / Export Report"** in the top action bar to view a publication-ready executive summary (clean header, key result badges, high-resolution charts, and tabular breakdowns) formatted for printing or PDF export.
 - **Interactive Simulation Controls & Stale Inputs Alert:** 
-  - On the left panel, adjust spending, inflation, lifespans, asset return rates, and simulation mode, then instantly re-run.
+  - On the left panel, adjust spending, inflation, lifespans, account return rates, simulation path count, and simulation mode, then click **Update Inputs** / **Update Simulation Mode** (or **Update & Re-Run Now**) to re-run.
   - If inputs are modified, a yellow **Inputs Modified** banner notifies you that displayed results reflect previous parameters and provides an **"Update & Re-Run Now"** button.
 - **Monte Carlo Results Card:**
   - **Probability of Plan Success Radial Gauge:** An intuitive visual gauge displaying your success rate from 0% to 100%.
@@ -234,25 +236,25 @@ When working directly with the page tabs, you can toggle between two view modes:
     - *High Confidence Plan* (≥ 85%, Green): Your retirement portfolio is well-funded to sustain planned spending across diverse market conditions.
     - *Solid Foundation* (75%–84%, Blue): Reliable foundation; modest cushion adjustments could further strengthen it.
     - *Moderate Risk* (60%–74%, Amber): Experiences shortfalls in severe downturns; minor spending or timing adjustments recommended.
-    - *Shortfall Risk* (< 60%, Red): High probability of outliving assets under historical market scenarios; revision recommended.
+    - *Shortfall Risk* (< 60%, Red): High probability of outliving assets across simulated market scenarios; revision recommended.
   - **"Adopt into Plan" Action:** When running **Maximum Regular Retirement Spending** or **Earliest Retirement Age**, a dedicated card appears on the results panel (e.g., *"Adopt Solved Spending ($X/yr) into the Plan?"*). Clicking **"Adopt into Plan"** saves the solved value directly into your plan and automatically switches back to Regular Simulation, immediately re-running with the updated baseline.
   - **Earliest Retirement Age Coordination:** Solves for single individuals or couples using 4 coordination strategies (*Retire Simultaneously*, *Retire at Same Age*, *Solve for You*, *Solve for Spouse*). Couples can explore the trade-off frontier using an interactive trade-off slider.
   - **Real Dollars vs. Nominal Dollars Toggle:** The Monte Carlo Results card, Deterministic tables, and Charts share a synchronized **Real Dollars / Nominal Dollars** toggle that defaults to **Real Dollars** (today's purchasing power). Click the **`?`** icon next to any toggle for a quick explanation of the difference.
   - **Ending Wealth Percentiles:** Located at the top of the **Show Further Detail** panel on the Results card, displaying Mean, Median, 25th, 10th, Max, and Min ending wealth in your selected dollar mode (**Real Dollars** by default, or **Nominal Dollars** when toggled).
 - **Guardrails Mode:** Select **Guardrails** in the Simulation Mode card, then choose how the starting spending is set: **Solve for the maximum** (99% success rate) or **Use my Desired Regular Retirement Spending**.
-  - **When the rules apply:** Years before retirement run as usual. The first year of regular retirement spending is **Retirement Year 0**; it sets the **initial regular retirement spending rate**: regular spending as a share of the portfolio at the start of that year. Each later year's spending rate is measured the same way.
-  - **Each later year, in order:** (1) *Inflation rule:* regular spending rises by the year's inflation, unless the portfolio lost money the year before **and** the spending rate is above the initial rate; a skipped raise is never made up. (2) *Upper guardrail:* if the spending rate is more than 20% above the initial rate, regular spending is **cut 10%**, except during the final 15 years of the plan. A run makes **at most one cut for every 10 retirement years** (rounded down: 3 cuts in a 30-year retirement); once it has, the upper guardrail stops cutting. Without this limit, repeated cuts could rescue almost any starting spending, so the solved starting amount would come out unrealistically high and most runs would then be cut again and again. (3) *Lower guardrail:* if it is more than 20% below, regular spending is **raised 10%**, in any year.
+  - **When the rules apply:** Years before regular retirement spending begins run as usual. The first year of regular retirement spending is **Retirement Year 0**; it sets the **initial regular retirement spending rate**: regular spending as a share of the portfolio at the start of that year. Each later year's spending rate is measured the same way.
+  - **Each later year, in order:** (1) *Inflation rule:* when inflation adjustment is enabled, regular spending rises by the year's inflation, unless the portfolio lost money the year before **and** the spending rate is above the initial rate; a skipped raise is never made up. (2) *Upper guardrail:* if the spending rate is more than 20% above the initial rate, regular spending is **cut 10%**, except during the final 15 years of the plan. A run makes **at most one cut for every 10 retirement years** (rounded down: 3 cuts in a 30-year retirement); once it has, the upper guardrail stops cutting. Without this limit, repeated cuts could rescue almost any starting spending, so the solved starting amount would come out unrealistically high and most runs would then be cut again and again. (3) *Lower guardrail:* if it is more than 20% below, regular spending is **raised 10%**, in any year.
   - **What is adjusted:** Only regular retirement spending. Additional spending items, income, and taxes apply as entered. They are left out of the spending rate, so a large one-time expense, an inheritance, or the start of Social Security or a pension doesn't by itself trigger a cut or raise; each counts only through its effect on the portfolio in later years.
   - **Annual Non-Discretionary Living Expenses (in today's dollars):** Optionally enter your non-discretionary annual living expenses inside the Guardrails Simulation Mode box (excluding income taxes, IRMAA/NIIT/Other Taxes, and items in Additional Spending) to see what percentage of runs drop below your non-discretionary expenses and how much is covered by guaranteed income. You can also opt in to **Protect Non-Discretionary Spending**, which stops Guardrails from cutting spending or skipping inflation raises below that non-discretionary spending floor (showing severe downturn shortfalls directly in your Probability of Plan Success).
   - **Results card & Further Detail:** The main card highlights the success-rate gauge, **starting regular retirement spending**, the **Guardrail Activity** distribution table (runs with 1+, 2+, ... cuts, raises, or skipped inflation raises, and Max in a Run), and mean **lowest-year**, **final-year**, and **peak-year** regular retirement spending in your chosen dollar mode (**Real Dollars** by default). Click **Show Further Detail** to expand **Ending Wealth Percentiles**, initial withdrawal rate and cut-limit rules, full Min/Mean/Max spending ranges in both Real Dollars and Nominal Dollars, expanded non-discretionary metrics, and the portfolio withdrawal ordering note.
   - **Other tabs:** The Deterministic Projection and Cash Flow tabs apply the same rules along the average-return path and mark each year the guardrails acted in the Milestones column. The Historical Stress Test applies them to the crisis returns and inflation, and compares spending as well as success rates.
 - **Scenario Comparison (Solved Scenario vs. Original Baseline):** When in a solved mode, a **Scenario Comparison Bar** appears above the **Deterministic Projection**, **Deterministic Cash Flow**, and **Charts** tabs. Toggle between:
-  - **Solved Scenario:** Displays account balances, cash flows, and growth curves resulting from the solved maximum regular retirement spending or earliest retirement age.
+  - **Solved Scenario:** Displays balances, cash flows, and charts using the solved **Maximum Regular Retirement Spending**, **Earliest Retirement Age**, or **Guardrails** starting spending.
   - **Original Baseline Plan:** Displays balances and cash flows under your original input spending or retirement age.
 - **Deterministic Projection:** Year-by-year table of projected balances for every individual account.
 - **Deterministic Cash Flow:** Year-by-year cash flow ledger showing total income, living expenses, taxes paid, and exact withdrawals taken from each account type (itemizing inherited pre-tax RMDs, inherited Roth distributions, and regular RMDs).
 - **Charts:** Visualizes wealth trajectories over time, percentiles, and asset breakdowns. Click any chart to open a full-screen view or print it.
-- **Historical Stress Test:** Re-runs your plan under actual historical crises (2000 Dot-Com crash, 2008 Financial Crisis, 1970s Stagflation) starting at your retirement date. The stress test automatically incorporates the active simulation mode and solved parameters.
+- **Historical Stress Test:** Re-runs your plan across 6 historical crises (2000–2012 Dot-Com, 1973–1982 Stagflation, 2007–2009 Great Recession, 1929–1941 Great Depression, 2022–2024 Rate Spike, and 1966–1981 Sideways Market), with selectable crisis asset allocation and timing (at retirement start or immediately), incorporating the active simulation mode and solved parameters.
 
 ---
 
@@ -260,7 +262,7 @@ When working directly with the page tabs, you can toggle between two view modes:
 
 - **Save Plan (.json):** Downloads a complete copy of your inputs, accounts, balance sheet, and rebalancing settings to a `.json` file on your computer.
 - **Load Plan (.json):** Restores a previously saved plan file. Older plan files are migrated automatically.
-- **Clear Data:** Resets all inputs back to standard sample defaults after confirmation.
+- **Clear Data:** Resets all plan inputs, accounts, balance sheet, and rebalancing data back to starting defaults after confirmation.
 
 ---
 
@@ -272,6 +274,7 @@ The calculator incorporates a realistic tax model to estimate how taxes impact y
    - Automatically applies progressive federal income tax brackets and standard deductions (including senior age additions).
    - Models the IRS formula for provisional income taxation of Social Security benefits (determining whether 0%, 50%, or up to 85% of your benefit is taxable).
    - Applies your state income tax rate, respecting your choice on whether Social Security is state-exempt.
+   - **Own Retirement Accounts & Filing Status:** Pre-Tax (401(k)/IRA) withdrawals are taxed as ordinary federal and state income (plus a 10% penalty before age 59½); Roth withdrawals are 100% tax-free; HSA withdrawals are tax-free when designated for qualified medical expenses (otherwise taxed as ordinary income, plus a 20% penalty before age 65). For married couples, filing status automatically switches from Joint to Single in years after the first death.
    - **Inherited Accounts Tax Treatment:**
      - Distributions from **Inherited Pre-Tax accounts** are treated as ordinary income and subject to standard federal and state tax brackets.
      - Distributions from **Inherited Roth accounts** are 100% tax-free.
@@ -292,14 +295,14 @@ The calculator incorporates a realistic tax model to estimate how taxes impact y
 
 Each modeled year, the app balances inflows and outflows in the following specific order:
 
-1. **Required Minimum Distributions (RMDs) and Inherited Distributions Taken First:** RMDs are calculated according to IRS rules (SECURE 2.0 Uniform Lifetime Table, beginning at age 73 or 75 depending on birth year) based on the prior year-end pre-tax balance. Inherited Pre-Tax RMDs (based on the IRS Single Life Expectancy Table non-recalculation method) and scheduled Inherited Roth distributions are also taken first.
+1. **Required Minimum Distributions (RMDs) and Inherited Distributions Taken First:** RMDs are calculated according to IRS rules (SECURE 2.0 Uniform Lifetime Table, beginning at age 73 or 75 depending on birth year) based on the prior year-end pre-tax balance. Scheduled Inherited Pre-Tax and Inherited Roth distributions (RMDs or equalized payouts under each account's rule) are also taken first.
 2. **Cash Inflows vs. Outflows:** Income streams (Social Security, pensions, annuities), regular RMDs, and inherited IRA distributions are pooled to cover living expenses, regular taxes, and other taxes.
 3. **Handling Surpluses:** If total income, RMDs, and inherited distributions exceed spending and taxes, the extra cash is reinvested into your taxable accounts (increasing both balance and cost basis). Inherited IRAs cannot accept contributions.
 4. **Handling Shortfalls (Withdrawal Waterfall):** When income and mandatory distributions do not fully cover spending and taxes, the deficit is withdrawn from accounts in an order designed to minimize taxes, honor account expiration rules, and avoid early-withdrawal penalties:
    - **1. Taxable Accounts First:** Withdrawn first. The engine calculates the portion that is return of basis (tax-free) vs. realized capital gain (taxed at capital gains rates), grossing up the withdrawal to cover the resulting taxes.
    - **2. Inherited Pre-Tax IRAs:** Withdrawn next. Under IRC § 72(t)(2)(A)(ii), inherited accounts are exempt from the 10% early withdrawal penalty regardless of beneficiary age. Withdrawing from inherited pre-tax IRAs before your own pre-tax accounts helps empty the account within the statutory 10-year rule while preserving your own pre-tax tax-deferred compounding.
    - **3. Pre-Tax Accounts (Penalty-Free):** If the account owner is age 59½ or older, additional withdrawals are drawn from Traditional IRAs/401(k)s, grossed up for ordinary income taxes.
-   - **4. Inherited Roth IRAs:** Inherited Roth withdrawals are tax-free and drawn before own Roth IRAs, drawing down the 10-year expiring tax shelter to preserve lifetime tax exemption in your own Roth accounts.
+   - **4. Inherited Roth IRAs:** Inherited Roth withdrawals are tax-free and drawn before own Roth IRAs, drawing down inherited Roth accounts before your own to preserve lifetime tax-free growth in your own Roth accounts.
    - **5. Own Roth Accounts:** Lifetime Roth accounts are drawn next, completely tax-free.
    - **6. HSA Accounts:** HSAs designated for qualified medical expenses are drawn tax-free. Non-medical HSA withdrawals for owners age 65 or older are drawn as ordinary income with no penalty.
    - **7. Penalized Pre-Tax Accounts:** If the account owner is under age 59½, pre-tax withdrawals from own accounts are deferred until after Roth and penalty-free accounts because they incur an additional 10% early-withdrawal penalty.
@@ -314,7 +317,7 @@ Each modeled year, the app balances inflows and outflows in the following specif
 - **Explore Alternative Modes:** Use **Maximum Regular Retirement Spending Simulation** to find the spending level that matches your desired confidence level (e.g. 85%), or use **Earliest Retirement Age Simulation** to explore how soon you (and your spouse) can stop working. Click **"Adopt into Plan"** to lock in those results.
 - **Try Flexible Spending:** If you could trim spending in bad markets, **Guardrails Simulation** shows how much more you could start with, and how often and how far spending would be cut along the way.
 - **Inspect Solved vs. Baseline Projections:** When using solved modes, toggle between **Solved Scenario** and **Original Baseline Plan** on the Projection, Cash Flow, and Charts tabs to see the tangible impact of the solved changes.
-- **Simulation Runs for Accuracy:** The engine defaults to 50,000 runs for high statistical precision. Lower run counts can be used for quick interactive experiments, and higher counts (up to 1,000,000) for exhaustive evaluations.
+- **Simulation Runs for Accuracy:** The engine defaults to 50,000 runs (adjustable on the Simulation Inputs panel on the Results page). Lower run counts can be used for quick interactive experiments, and higher counts (up to 1,000,000) for exhaustive evaluations; search modes cap intermediate search steps at 100,000 paths before running your full path count on the solved result.
 - **Keep Retirement Accounts Separate:** Only put retirement accounts on Tab 2. Track emergency funds, sinking funds, and other non-retirement assets on Tab 5 (Personal Balance Sheet).
 - **Export Your Data:** Download your plan (`.json`) from the Save / Load / Clear Data page before clearing your browser data or switching devices, and keep it as a backup.
 - **Check the Stress Test:** Before finalizing your plan, inspect the Historical Stress Test tab to see how your portfolio behaves during historical market crises.

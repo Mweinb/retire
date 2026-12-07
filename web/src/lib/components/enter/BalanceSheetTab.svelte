@@ -222,7 +222,7 @@
         </select>
         {#if limit !== 0}
           <div id="bsColRecentCountContainer" class="d-flex align-items-center gap-2">
-            <label for="bsColLimitInput" class="small fw-semibold text-secondary mb-0 text-nowrap">How many dates should be shown?</label>
+            <label for="bsColLimitInput" class="small fw-semibold text-secondary mb-0 text-nowrap">Dates to show:</label>
             <input type="number" min="1" max="999" step="1" class="form-control form-control-sm text-center fw-bold" id="bsColLimitInput"
               style="width: 75px;" title="Number of dates to show" value={countText} oninput={onCount} />
           </div>

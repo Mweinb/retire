@@ -48,7 +48,7 @@
 
   const SUBTOTAL_LABELS: Record<string, string> = {
     pretax: 'Subtotal Pretax Retirement Accounts', roth: 'Total Roth', taxable: 'Total Taxable', hsa: 'Total HSA',
-    daily: 'Total Spending Accounts',
+    daily: 'Total Daily Spending Accounts',
     other: 'Total Other Accounts',
   };
 
@@ -390,7 +390,7 @@
     {@render category('other', 'Add Account')}
     {@render spacer()}
 
-    {@render netRow('liquid_net_tax_and_goals_row', 'Liquid Net Worth (net of estimated deferred income tax and savings goal savings)',
+    {@render netRow('liquid_net_tax_and_goals_row', 'Liquid Net Worth (net of estimated deferred income tax and sinking funds)',
       'Excl. def. tax & sinking funds', totals.map((t) => t.liquidNetTaxAndGoals),
       calcDelta(last.liquidNetTaxAndGoals, before.liquidNetTaxAndGoals), 'table-primary border-top border-primary')}
     {@render netRow('liquid_net_tax_row', 'Liquid Net Worth (net of estimated deferred income tax)', 'Excl. deferred tax',

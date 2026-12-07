@@ -12,7 +12,7 @@ export const CHART_TITLES: Record<ChartKind, { card: string; modal: string }> = 
   trajectory: { card: '2. Monte Carlo Wealth Trajectory', modal: '2. Monte Carlo Wealth Trajectory' },
   assetBreakdown: { card: '3. Deterministic Asset Class Breakdown (Drawdown Sequence)', modal: '3. Deterministic Asset Class Breakdown' },
   incomeSpending: { card: '4. Deterministic Annual Income vs. Spending Sources', modal: '4. Deterministic Annual Income vs. Spending Sources' },
-  taxLiability: { card: '5. Deterministic Lifetime Tax Liability & "The Tax Bomb"', modal: '5. Deterministic Lifetime Tax Liability & RMD Spikes' },
+  taxLiability: { card: '5. Deterministic Lifetime Tax Liability & RMD Spikes', modal: '5. Deterministic Lifetime Tax Liability & RMD Spikes' },
 };
 
 /** The values results.js read from #chart-config-json. */

@@ -70,6 +70,34 @@ describe('InterviewState', () => {
     wizard.clearSkipped('user_death_age');
     expect(wizard.isSkipped('user_death_age')).toBe(false);
   });
+
+  it('displays accurate Option A skipped descriptions without altering pre-populated default plan values', () => {
+    const wizard = new InterviewState();
+    const plan = getDefaultData('2026-01-15');
+    plan.is_married = true;
+
+    for (const id of ['user_name_age', 'user_death_age', 'spouse_ret_death', 'spending_desired', 'spending_survivor']) {
+      wizard.applyDefaultAndSkip(id, plan);
+    }
+
+    expect(plan.user_name).toBe('John Doe');
+    expect(plan.user_age_death).toBe(90);
+    expect(plan.spouse_age_death).toBe(90);
+    expect(plan.desired_spending).toBe(0);
+    expect(plan.survivor_spending).toBe(0);
+
+    const drawer = render(SkippedDrawer, { wizard, plan, open: true, onClose: () => {} });
+    const text = drawer.container.textContent ?? '';
+    expect(text).toContain('Keep current name & age (defaults: Age 60)');
+    expect(text).toContain('Keep current lifespan (default: Age 90)');
+    expect(text).toContain('Keep current spouse retirement & lifespan (defaults: 65 / 90)');
+    expect(text).toContain('Keep current spending (inflation-adjusted)');
+    expect(text).toContain('Keep current, or 85% of desired spending');
+    expect(text).not.toContain('Plan through age 95');
+    expect(text).not.toContain('$60,000 / year');
+    expect(text).not.toContain('$50,000 / year');
+    cleanup();
+  });
 });
 
 describe('Interview Modal Integration', () => {
@@ -218,7 +246,7 @@ describe('Single vs Married Phrasing in Guided Walkthrough', () => {
     expect(r1.container.textContent).toContain('Do you have a life insurance policy that would pay out upon death?');
     expect(r1.container.textContent).not.toContain('Do you or your spouse have life insurance policies');
     expect(r1.container.textContent).not.toContain('surviving spouse');
-    expect(r1.container.textContent).toContain('heirs upon your death');
+    expect(r1.container.textContent).toContain('estate / heirs and are included in ending wealth');
     cleanup();
 
     // Stage 1 Life Insurance multiple policies
@@ -722,7 +750,7 @@ describe('Smart Auto-Save on Next in Guided Walkthrough', () => {
     flushSync();
 
     expect(r.container.textContent).toContain(
-      '(e.g. 4.5% for a conservative (mostly bonds) portfolio, 6.0% for a moderate (about half bonds and half stocks) portfolio, 7.5% for a growth (mostly stocks) portfolio)'
+      '(e.g., 4.5% conservative/mostly bonds, 6.0% moderate/50–50 stocks & bonds, 7.5% growth/mostly stocks)'
     );
     cleanup();
   });
@@ -1067,6 +1095,7 @@ describe('Editing Items in Guided Walkthrough', () => {
     expect(plan.income_sources![0].adjustments![0]).toMatchObject({ adjust_type: 'fixed_pct', adjust_val: 3 });
     expect(plan.income_sources![0].adjustments![1]).toMatchObject({ adjust_type: 'none' });
     expect(r.container.textContent).toContain('2 adjustment periods');
+    expect(r.container.textContent).toContain("Starts: Your Retirement");
 
     // 2. Add Fixed Annuity which defaults to 'none' adjustment
     const annuityBtn = Array.from(r.container.querySelectorAll('button')).find((b) => b.textContent?.includes('Annuity'));
@@ -1179,9 +1208,9 @@ describe('Editing Items in Guided Walkthrough', () => {
       const text = (r.container.textContent ?? '').replace(/\s+/g, ' ');
       expect(text).toContain('Enter only accounts intended to be used in retirement');
       expect(text).toContain('Do not include accounts you plan to spend before retirement');
-      expect(text).toContain('Accounts intended to be spent before retirement can be tracked on the optional Balance Sheet page');
+      expect(text).toContain('Accounts intended to be spent before retirement can be tracked on the optional Balance Sheet tab');
       if (qId === 'accounts_workplace') {
-        expect(text).toContain('page. Also, do not enter any defined benefit pension plans (e.g., plans that will pay you regular income after retirement) here; they will be added in the "Income" section.');
+        expect(text).toContain('tab. Also, do not enter any defined benefit pension plans (e.g., plans that will pay you regular income after retirement) here; they will be added in the "Income" section.');
       } else {
         expect(text).not.toContain('defined benefit pension plans');
       }

@@ -180,13 +180,13 @@ describe('Income tab editing', () => {
     expect($('#user_ss_fields_group')).toBeNull();
     await fireEvent.change($('#user_ss_future_entitled'), { target: { value: 'true' } });
     expect($('#user_ss_claiming_age_group')).not.toBeNull();
-    expect(screen.getByLabelText('Initial Amount')).toBeTruthy();
+    expect(screen.getByLabelText("Estimated Initial Benefit (Today's $)")).toBeTruthy();
     await type($('#user_ss_amount'), '2,400');
     await type($('#user_ss_start_age'), '68');
     await fireEvent.change($('#user_ss_receiving'), { target: { value: 'true' } });
     expect($('#user_ss_future_group')).toBeNull();
     expect($('#user_ss_claiming_age_group')).toBeNull();
-    expect(screen.getByLabelText('Current Benefit Amount')).toBeTruthy();
+    expect(screen.getByLabelText("Current Benefit (Today's $)")).toBeTruthy();
     expect(store.plan.social_security).toMatchObject({ user_receiving: true, user_amount: 2400, user_start_age: 68 });
     stop();
   });

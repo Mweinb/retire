@@ -469,7 +469,7 @@ describe('guardrails mode', () => {
     expect(detailHtml.indexOf('id="gkInitialRate"')).toBeLessThan(detailHtml.indexOf('id="portfolioWithdrawalOrderingNote"'));
 
     expect(text(detail, '#gkInitialRate')).toContain(`${g.initial_withdrawal_rate.toFixed(1)}% on average`);
-    expect(text(detail, '#gkInitialRate')).toContain('dividing the amount of the regular retirement spending in the first year of retirement by that year\'s amount in the Accounts for Retirement');
+    expect(text(detail, '#gkInitialRate')).toContain('regular spending in the first year of retirement spending divided by the beginning-of-year retirement portfolio balance');
     expect(text(detail, '#gkCutLimit')).toContain(`This simulation is limited to making at most ${g.max_cuts} cut`);
     expect(detail.querySelector('#gkActivityDetailTable')).toBeNull();
     expect(rowsOf(detail, '#gkWithdrawalDetailTable')).toEqual([
@@ -577,6 +577,8 @@ describe('guardrails mode', () => {
     const reg = solved.stress_test.regular_results.guardrails!;
     const st = solved.stress_test.stress_results.guardrails!;
     const rows = rowsOf(c, '#stressGuardrailsTable');
+    expect(text(c, '#cmpDesiredSpending')).toContain('$');
+    expect(c.textContent).toContain('Starting Regular Retirement Spending:');
     expect(rows.map((r) => r[0])).toEqual([
       'Runs with at Least One 10% Cut', 'Runs with at Least One 10% Raise', 'Runs that Skipped an Inflation Raise',
       'Runs that Made Every Allowed Cut',

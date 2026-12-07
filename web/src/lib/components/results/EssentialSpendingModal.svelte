@@ -44,7 +44,7 @@
       </div>
       <ul class="small text-secondary ps-3 mb-0">
         <li><strong>Income Taxes:</strong> Federal and state income taxes are estimated automatically by the simulation engine each year.</li>
-        <li><strong>IRMAA, NIIT &amp; Additional Taxes:</strong> Medicare IRMAA surcharges, Net Investment Income Tax (NIIT), or other taxes you entered under <strong>Other Taxes</strong> (<em>Additional Taxes</em>) on the Spending tab are modeled separately and are not cut by Guardrails.</li>
+        <li><strong>IRMAA, NIIT &amp; Additional Taxes:</strong> Medicare IRMAA surcharges, Net Investment Income Tax (NIIT), or other taxes you entered under <strong>Other Taxes</strong> on the Spending tab are modeled separately and are not cut by Guardrails.</li>
         <li><strong>Additional Spending Items:</strong> Irregular or milestone purchases entered under <strong>Additional Spending</strong> (such as periodic vehicle replacements or home renovations) are modeled separately and are not cut by Guardrails.</li>
       </ul>
     </div>

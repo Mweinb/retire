@@ -52,6 +52,15 @@
     return `${periods.length} adjustment periods`;
   }
 
+  function startSummary(stream: IncomeSource): string {
+    const type = stream.start_age_type;
+    if (type === 'retirement') return married ? `${people.userName}'s Retirement` : 'Your Retirement';
+    if (type === 'spouse_retirement') return `${people.spouseName}'s Retirement`;
+    if (type === 'user_specified' || type === 'specified') return `Age ${stream.start_age_specified ?? 65}`;
+    if (type === 'spouse_specified') return `${people.spouseName} Age ${stream.start_age_specified ?? 65}`;
+    return type ?? 'Retirement';
+  }
+
   function startAddingStream(name: string, defaultAmount: number, defaultAdjType: string = 'inflation') {
     editingStreamIndex = null;
     const s = newIncomeSource();
@@ -255,7 +264,7 @@
               <div class="small text-muted mt-1">Full Retirement Age is 67 for most people.</div>
             </div>
             <div class="col-sm-6">
-              <label for="int_user_ss_est_amt" class="form-label small fw-semibold">Estimated Monthly Benefit</label>
+              <label for="int_user_ss_est_amt" class="form-label small fw-semibold">Estimated Monthly Benefit (Today's $)</label>
               <div class="input-group input-group-lg">
                 <span class="input-group-text">$</span>
                 <MoneyInput
@@ -265,7 +274,7 @@
                 />
                 <span class="input-group-text text-muted small">/ mo</span>
               </div>
-              <div class="small text-muted mt-1 fst-italic">Check ssa.gov/myaccount for your estimate. If unsure, $2,000/month may be a reasonable estimate.</div>
+              <div class="small text-muted mt-1 fst-italic">Enter in today's dollars (automatically adjusted for inflation). Check ssa.gov/myaccount for your estimate; if unsure, $2,000/month is a reasonable placeholder.</div>
             </div>
           </div>
         </div>
@@ -365,7 +374,7 @@
               />
             </div>
             <div class="col-sm-6">
-              <label for="int_spouse_ss_est_amt" class="form-label small fw-semibold">Estimated Monthly Benefit</label>
+              <label for="int_spouse_ss_est_amt" class="form-label small fw-semibold">Estimated Monthly Benefit (Today's $)</label>
               <div class="input-group input-group-lg">
                 <span class="input-group-text">$</span>
                 <MoneyInput
@@ -375,6 +384,7 @@
                 />
                 <span class="input-group-text text-muted small">/ mo</span>
               </div>
+              <div class="small text-muted mt-1 fst-italic">Enter in today's dollars (automatically adjusted for inflation). Check ssa.gov/myaccount for an estimate.</div>
             </div>
           </div>
         </div>
@@ -405,7 +415,7 @@
                   {/if}
                 </div>
                 <div class="small text-muted">
-                  Amount: {formatMoney(Number(stream.amount) || 0)} ({stream.frequency ?? 'annual'}) &bull; Starts: {stream.start_age_type} &bull; Adjustment: {adjustmentSummary(stream)}{#if married} &bull; Survivor: {stream.has_survivor_benefit ? `${stream.survivor_benefit_pct}%` : 'None'}{/if}
+                  Amount: {formatMoney(Number(stream.amount) || 0)} ({stream.frequency ?? 'annual'}) &bull; Starts: {startSummary(stream)} &bull; Adjustment: {adjustmentSummary(stream)}{#if married} &bull; Survivor: {stream.has_survivor_benefit ? `${stream.survivor_benefit_pct}%` : 'None'}{/if}
                 </div>
               </div>
               <div class="d-flex align-items-center gap-1">

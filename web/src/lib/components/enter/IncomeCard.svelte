@@ -107,7 +107,7 @@
                   {#if view.end_age_type === 'death'}
                     Upon your death, {survivorName} will receive {pctShown}% of the adjusted benefit until their death.
                   {:else}
-                    Upon {survivorName}'s death, {people.userName} will receive {pctShown}% of the adjusted benefit until death.
+                    Upon {survivorName}'s death, {people.userName === 'You' ? 'you' : people.userName} will receive {pctShown}% of the adjusted benefit until death.
                   {/if}
                 </div>
               </div>

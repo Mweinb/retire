@@ -816,7 +816,7 @@
             focus just on retirement readiness
           </div>
           <div class="small opacity-75">
-            Skip directly to reviewing my retirement plan results
+            Skip directly to reviewing my plan summary and running the simulation
           </div>
         </button>
       </div>
@@ -1606,8 +1606,8 @@
         style="max-width: 650px;"
       >
         <i class="fa-solid fa-credit-card text-primary me-2"></i>
-        The Personal Balance Sheet subtracts these debts from your assets to display
-        a more true picture of your Gross and Liquid Net Worth over time.
+        The Personal Balance Sheet subtracts these debts from your total assets to show
+        your Gross Net Worth over time.
       </div>
 
       <div

@@ -135,7 +135,7 @@ describe('Rebalance tab', () => {
 
     // Step 2 button label check
     const step2Btn = $('#rebAddClass');
-    expect(step2Btn.textContent).toContain('+Add Investment Class');
+    expect(step2Btn.textContent).toContain('Add Investment Class');
 
     // Add class via Step 2 button: "Gold"
     await fireEvent.click(step2Btn);
@@ -149,7 +149,7 @@ describe('Rebalance tab', () => {
     // Step 3 button check and add class: "Collectibles"
     const step3Btn = $('#rebAddClassStep3');
     expect(step3Btn).not.toBeNull();
-    expect(step3Btn.textContent).toContain('+Add Investment Class');
+    expect(step3Btn.textContent).toContain('Add Investment Class');
     await fireEvent.click(step3Btn);
     await fireEvent.input($('#newAssetClassName'), { target: { value: 'Collectibles' } });
     await fireEvent.click($('#confirmAddAssetClass'));

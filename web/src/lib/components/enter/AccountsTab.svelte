@@ -39,7 +39,7 @@
           <HelpPopover
             title="Retirement Use Only"
             html
-            content="Only include accounts earmarked to fund your retirement. Do <b>not</b> include accounts you intend to spend before retirement (such as emergency savings or short-term goal funds). Accounts intended to be spent prior to retirement can be tracked on the optional <b>Balance Sheet</b> page."
+            content="Only include accounts earmarked to fund your retirement. Do <b>not</b> include accounts you intend to spend before retirement (such as emergency savings or short-term goal funds). Accounts intended to be spent prior to retirement can be tracked on the optional <b>Balance Sheet</b> tab."
           />
         </span>
       </h3>

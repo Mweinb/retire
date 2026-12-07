@@ -117,7 +117,7 @@
           <div>
             <div class="p-3 bg-danger bg-opacity-10 rounded-circle d-inline-block mb-3"><i class="fa fa-trash-can fa-2x text-danger"></i></div>
             <h4 class="fw-bold text-danger mb-2">Clear Data</h4>
-            <p class="text-muted small mb-4">Reset all current retirement parameters, accounts, income streams, and taxes back to default sample values.</p>
+            <p class="text-muted small mb-4">Reset all plan data—including retirement inputs, accounts, balance sheet, and rebalancing settings—back to starting defaults.</p>
           </div>
           <button type="button" class="btn btn-outline-danger py-2 fw-semibold shadow-sm w-100" id="btnClearData" onclick={clear}>
             <i class="fa fa-trash me-2"></i>Clear Data

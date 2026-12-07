@@ -67,7 +67,7 @@
       badgeClass: 'bg-danger-subtle text-danger border-danger-subtle',
       color: '#ef4444',
       icon: 'fa-circle-xmark',
-      summary: 'High probability of outliving your assets under historical market scenarios. Revision of spending or timing recommended.'
+      summary: 'High probability of outliving your assets across simulated market scenarios. Adjusting spending or retirement timing is recommended.'
     };
   });
 
@@ -637,7 +637,7 @@
         <p class="small text-secondary mb-2" id="gkInitialRate">
           <strong>Initial regular retirement spending rate the guardrails are measured against:</strong>
           {floatformat(g.initial_withdrawal_rate, 1)}%{g.start_year_index > 0 ? ' on average' : ''}
-          <span class="text-muted">(which is the percentage determined by dividing the amount of the regular retirement spending in the first year of retirement by that year's amount in the Accounts for Retirement; other expenses and income count only through their effect on the portfolio).</span>
+          <span class="text-muted">(regular spending in the first year of retirement spending divided by the beginning-of-year retirement portfolio balance; other expenses and income count only through their effect on the portfolio).</span>
         </p>
         <p class="small text-muted mb-3" id="gkCutLimit">
           This simulation is limited to making at most {g.max_cuts} {g.max_cuts === 1 ? 'cut' : 'cuts'} (one for every 10 retirement years, rounded down);
@@ -648,16 +648,15 @@
 
       <div class="alert alert-light border p-3 mb-0" id="portfolioWithdrawalOrderingNote">
         <p class="mb-0 text-secondary small">
-          <strong>Portfolio Withdrawal Ordering Note:</strong> Annual cash deficit is withdrawn in the following sequence:
-          1) Non-portfolio income, regular RMDs, and mandatory Inherited IRA distributions (inherited pre-tax RMDs and inherited Roth scheduled distributions);
-          2) Taxable accounts (with capital gains tax gross-up);
-          3) Inherited Pre-tax IRAs (penalty-free ordinary income gross-up);
-          4) Own Pre-tax accounts (for owner age 59&frac12; or older, penalty-free);
-          5) Inherited Roth IRAs (tax-free);
-          6) Own Roth accounts (tax-free);
-          7) Health Savings Accounts (HSA).
-          <strong>Early-withdrawal and inherited IRA exceptions:</strong> Inherited Pre-tax IRAs are exempt from the 10% early withdrawal penalty regardless of age (IRC &sect; 72(t)(2)(A)(ii)) and are drawn before own pre-tax accounts to satisfy their 10-year expiration clock. If an account owner is under age 59&frac12;, discretionary withdrawals from that owner's own Pretax accounts would incur a 10% penalty and are deferred until after Roth accounts and penalty-free HSAs, but ahead of penalized non-medical HSA withdrawals (20% penalty under age 65).
-          Pretax accounts of an owner age 59&frac12; or older remain at step 4.
+          <strong>Portfolio Withdrawal Ordering Note:</strong> Each year, non-portfolio income, regular RMDs, and scheduled Inherited IRA distributions are applied first (surpluses are reinvested in Taxable accounts). Any remaining deficit is withdrawn in order:
+          1) Taxable accounts (grossed up for capital gains tax);
+          2) Inherited Pre-Tax IRAs (penalty-free under IRC &sect; 72(t)(2)(A)(ii));
+          3) Own Pre-Tax accounts (age 59&frac12;+);
+          4) Inherited Roth IRAs (tax-free);
+          5) Own Roth accounts (tax-free);
+          6) Penalty-free HSAs (medical, or non-medical at age 65+);
+          7) Own Pre-Tax accounts under age 59&frac12; (10% penalty);
+          8) Non-medical HSAs under age 65 (20% penalty).
         </p>
       </div>
     </div>

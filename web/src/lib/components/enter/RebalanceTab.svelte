@@ -199,7 +199,7 @@
 <div class="card p-4 mb-4 shadow-sm border">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     {@render step(2, 'Set Your Target Asset Allocation & Tolerance', 'Customize your desired asset classes and specify your rebalancing tolerance band.')}
-    <button type="button" class="btn btn-primary btn-sm" id="rebAddClass" onclick={() => (addOpen = true)}><i class="fa fa-plus me-1"></i> +Add Investment Class</button>
+    <button type="button" class="btn btn-primary btn-sm" id="rebAddClass" onclick={() => (addOpen = true)}><i class="fa fa-plus me-1"></i> Add Investment Class</button>
   </div>
 
   <div class="p-3 mb-4 rounded bg-light border">
@@ -219,7 +219,7 @@
       <div class="col-md-4">
         <label for="rebModeSelect" class="form-label fw-semibold small mb-1">
           Rebalance Strategy Mode
-          <HelpPopover title="Rebalance Strategy Mode" html content="<b>Return to Target:</b> Trades are calculated to bring every asset class back to its exact 100% target percentage.<br><br><b>Return to Boundary:</b> Trades only the minimum necessary to pull out-of-range asset classes just back within acceptable tolerance bounds." />
+          <HelpPopover title="Rebalance Strategy Mode" html content="<b>Return to Target:</b> Trades bring every asset class back to its exact target percentage.<br><br><b>Return to Boundary:</b> Trades only enough to bring out-of-range asset classes back inside their tolerance corridor." />
         </label>
         <select class="form-select form-select-sm" id="rebModeSelect"
           bind:value={() => (reb.rebalance_mode === 'minimal' ? 'minimal' : 'target'), (v) => (reb.rebalance_mode = v)}>
@@ -230,7 +230,7 @@
       <div class="col-md-4">
         <label for="rebCashFlowInput" class="form-label fw-semibold small mb-1">
           Smart Cash Flow Adjustment (Optional)
-          <HelpPopover title="Cash Flow Rebalancing" content="Enter an amount of new cash to deposit (+) or withdraw (-). The tool will prioritize deploying new cash to underweight asset classes first, helping you rebalance without selling existing assets." />
+          <HelpPopover title="Cash Flow Rebalancing" content="Enter cash to deposit (+) or withdraw (-). Deposits go toward underweight classes first to minimize sales; withdrawals reduce overweight classes first." />
         </label>
         <div class="input-group input-group-sm">
           <span class="input-group-text">$</span>
@@ -313,7 +313,7 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     {@render step(3, 'Enter What You Currently Own in Each Included Account', 'Specify how the balance of each account is divided across your asset classes. For single-fund accounts, use the convenient 1-click preset.')}
     <button type="button" class="btn btn-outline-primary btn-sm" id="rebAddClassStep3" onclick={() => (addOpen = true)}>
-      <i class="fa fa-plus me-1"></i> +Add Investment Class
+      <i class="fa fa-plus me-1"></i> Add Investment Class
     </button>
   </div>
   <div id="rebAccountBreakdownsContainer">
@@ -403,7 +403,7 @@
   <div class="card bg-light border-0 p-3 mb-4 rounded-3">
     <div class="d-flex justify-content-between align-items-center mb-2">
       <h6 class="fw-bold text-dark mb-0"><i class="fa-solid fa-chart-column me-2 text-primary"></i>Actual Allocation vs. Target Allocation</h6>
-      <span class="small text-muted">Dashed lines indicate allowed tolerance corridor</span>
+      <span class="small text-muted">Hover bars to view allowed tolerance corridors</span>
     </div>
     <RebChart classes={results.classes} />
   </div>

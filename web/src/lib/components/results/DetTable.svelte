@@ -148,7 +148,7 @@
     <div>
       {#if kind === 'projection'}
         <h3 class="text-primary mb-1">Deterministic Account Projections</h3>
-        <p class="text-secondary small mb-0">Assuming average asset class returns, with inflation and tax brackets indexed.</p>
+        <p class="text-secondary small mb-0">Assuming each account earns its average expected return, with tax brackets indexed to inflation.</p>
       {:else}
         <h3 class="text-primary mb-1">Deterministic Cash Flows</h3>
         <p class="text-secondary small mb-0">Shows the year-by-year cash inflow, outflow, and net withdrawals from the portfolio.</p>

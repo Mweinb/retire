@@ -22,7 +22,7 @@
 
   function add() {
     if (!name.trim()) {
-      window.alert('Please enter a name for the asset class.');
+      window.alert('Please enter a name for the investment class.');
       return;
     }
     const t = parseFloat(String(target));

@@ -230,6 +230,19 @@ describe('Accounts tab editing', () => {
     stop();
   });
 
+  it('explains one-time contribution timing when one-time frequency is selected', async () => {
+    const { store, stop } = setup();
+    await openAccounts();
+    await fireEvent.click(document.getElementById('btnAddAccount')!);
+    const i = store.plan.accounts!.length - 1;
+    const card = () => cards()[i];
+    expect(card().textContent).not.toContain('One-time contributions occur at Contribution Start Age');
+
+    await fireEvent.change(q(card(), 'select[id$="-freq"]'), { target: { value: 'one-time' } });
+    expect(card().textContent).toContain('One-time contributions occur at Contribution Start Age (or at First Death if selected).');
+    stop();
+  });
+
   it('renders inherited IRA fields with updated labels and popovers', async () => {
     const { store, stop } = setup();
     store.plan.accounts = [

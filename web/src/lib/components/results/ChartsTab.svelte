@@ -43,7 +43,7 @@
     alt: string;
   }
   const CARDS: Card[] = [
-    { kind: 'spaghetti', col: 'col-lg-6 col-print-6', icon: 'fa-line-chart', sub: 'Selected simulated portfolio paths over time', canvas: 'spaghettiChartCanvas', img: 'spaghettiChartPrintImg', alt: 'Spaghetti Chart' },
+    { kind: 'spaghetti', col: 'col-lg-6 col-print-6', icon: 'fa-line-chart', sub: 'Sampled simulated portfolio paths over time', canvas: 'spaghettiChartCanvas', img: 'spaghettiChartPrintImg', alt: 'Spaghetti Chart' },
     { kind: 'trajectory', col: 'col-lg-6 col-print-6', icon: 'fa-area-chart', sub: '90th (Optimistic), 50th (Median), and 10th (Pessimistic) percentiles', canvas: 'trajectoryChartCanvas', img: 'trajectoryChartPrintImg', alt: 'Monte Carlo Wealth Trajectory' },
     { kind: 'assetBreakdown', col: 'col-lg-6 col-print-12', icon: 'fa-layer-group', sub: 'Deterministic baseline: Pretax, Roth, Taxable, and HSA balances over time', canvas: 'assetBreakdownChartCanvas', img: 'assetBreakdownChartPrintImg', alt: 'Asset Breakdown Chart' },
     { kind: 'incomeSpending', col: 'col-lg-6 col-print-6', icon: 'fa-balance-scale', sub: 'Deterministic baseline: Inflows (SS, Pensions, Withdrawals) vs Outflows (Spending & Taxes)', canvas: 'incomeSpendingChartCanvas', img: 'incomeSpendingChartPrintImg', alt: 'Income vs Spending Chart' },

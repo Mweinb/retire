@@ -160,16 +160,16 @@
     <div class="card p-4 shadow-sm h-100" class:opacity-50={busy}>
       <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
         <h3 class="text-primary mb-0"><i class="fa fa-scale-balanced me-2"></i>Results Comparison</h3>
-        <span class="badge bg-light text-secondary border fw-normal">Stress Test vs. Regular Monte Carlo</span>
+        <span class="badge bg-light text-secondary border fw-normal">Stress Test vs. Baseline Monte Carlo</span>
       </div>
 
       <div class="row g-3 mb-4 text-center">
         <div class="col-sm-6">
           <div class="alert alert-success border h-100 py-3 mb-0">
-            <small class="text-muted text-uppercase fw-semibold d-block">Regular Simulation</small>
+            <small class="text-muted text-uppercase fw-semibold d-block">Baseline Monte Carlo</small>
             <h5 class="mb-1 text-success fw-bold">Success Rate</h5>
             <span class="display-6 font-weight-bold text-success" id="cmpRegularSuccess">{(reg.run_success || 0).toFixed(1)}%</span>
-            <div class="mt-1 small text-muted">Baseline Monte Carlo</div>
+            <div class="mt-1 small text-muted">Random-Sequence Baseline</div>
           </div>
         </div>
         <div class="col-sm-6">
@@ -177,13 +177,13 @@
             <small class="text-muted text-uppercase fw-semibold d-block">Historical Stress Test</small>
             <h5 class="mb-1 text-danger fw-bold">Success Rate</h5>
             <span class="display-6 font-weight-bold text-danger" id="cmpStressSuccess">{stressRate.toFixed(1)}%</span>
-            <div class={['mt-1 small fw-bold', deltaSuccess >= 0 ? 'text-success' : 'text-danger']} id="cmpDeltaSuccess">{stressDeltaPercent(deltaSuccess)} vs Regular Sim</div>
+            <div class={['mt-1 small fw-bold', deltaSuccess >= 0 ? 'text-success' : 'text-danger']} id="cmpDeltaSuccess">{stressDeltaPercent(deltaSuccess)} vs Baseline MC</div>
           </div>
         </div>
       </div>
 
       <div class="p-2 px-3 bg-light rounded border mb-3 d-flex justify-content-between align-items-center">
-        <strong>Desired Regular Retirement Spending:</strong>
+        <strong>{guardrails ? 'Starting' : 'Desired'} Regular Retirement Spending:</strong>
         <span class="fw-bold text-success fs-6" id="cmpDesiredSpending">{stressMoney(stress.desired_spending)}/yr</span>
       </div>
 
@@ -199,7 +199,7 @@
           <thead class="table-light">
             <tr>
               <th>Metric</th>
-              <th class="text-end">Regular Sim</th>
+              <th class="text-end">Baseline MC</th>
               <th class="text-end">Stress Test</th>
               <th class="text-end">Difference (Impact)</th>
             </tr>
@@ -225,7 +225,7 @@
             <thead class="table-light">
               <tr>
                 <th>Metric</th>
-                <th class="text-end">Regular Sim</th>
+                <th class="text-end">Baseline MC</th>
                 <th class="text-end">Stress Test</th>
                 <th class="text-end">Difference (Impact)</th>
               </tr>

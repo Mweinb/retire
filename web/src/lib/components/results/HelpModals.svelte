@@ -28,14 +28,14 @@
     <div class="card-body py-3">
       <div class="d-flex align-items-center gap-2 mb-2">
         <span class="badge bg-primary">Alternative 1</span>
-        <strong class="text-dark">Required Minimum Distributions (RMDs) Exceed Spending Needs</strong>
+        <strong class="text-dark">Required Distributions or Income Exceed Spending Needs</strong>
       </div>
       <p class="small text-secondary mb-2">
-        Starting at RMD age (age 73 or 75 under SECURE 2.0 rules), the IRS mandates minimum annual distributions from Pre-Tax accounts (Traditional IRA / 401(k)).
+        Starting at RMD age (age 73 or 75 under SECURE 2.0), the IRS requires annual distributions from Pre-Tax accounts; Inherited IRAs may also require annual or 10-year distributions.
       </p>
       <ul class="small text-secondary ps-3 mb-0">
         <li>When the mandatory RMD is <strong>greater</strong> than your net spending deficit, the full RMD must still be withdrawn to satisfy IRS rules.</li>
-        <li><strong>Where the surplus goes:</strong> The excess cash is not lost or spent; it is automatically <strong>reinvested and deposited into your Taxable Assets</strong> (visible in Tab 2: <em>Deterministic Asset Projections</em>).</li>
+        <li><strong>Where the surplus goes:</strong> Whenever mandatory distributions or non-portfolio income exceed spending and taxes, the surplus is automatically <strong>reinvested into your Taxable Assets</strong> (visible on the <em>Deterministic Projection</em> tab).</li>
         <li>In these years: <span class="fw-bold text-primary">Portfolio Withdrawals &gt; (Spending + Taxes − Income Sources)</span>.</li>
       </ul>
     </div>
@@ -51,7 +51,7 @@
         If portfolio assets across all accounts (Taxable, Pre-Tax, Roth, and HSA) reach $0 in later years, the portfolio can no longer provide funds to cover your target spending.
       </p>
       <ul class="small text-secondary ps-3 mb-0">
-        <li>Withdrawals drop to $0 (or whatever partial balance remains), creating an unfulfilled cash flow shortfall.</li>
+        <li>Withdrawals drop to the remaining portfolio balance (or $0), leaving an unfulfilled cash flow shortfall.</li>
         <li>In these years: <span class="fw-bold text-danger">Portfolio Withdrawals &lt; (Spending + Taxes − Income Sources)</span>.</li>
       </ul>
     </div>
@@ -62,7 +62,7 @@
 <Modal bind:open={taxesOpen} id="taxesPenaltiesModal" size="lg">
   {#snippet title()}<i class="fa-solid fa-circle-info me-2"></i>Taxes &amp; Penalties in Retirement Projections{/snippet}
   <p class="mb-3 text-secondary">
-    In the projection tables, <strong>Taxes &amp; Penalties</strong> are calculated and displayed only for years <strong>on and after your Start Age for Retirement Spending</strong> (Age {startAge || 'Retirement'}):
+    In the projection tables, <strong>Taxes &amp; Penalties</strong> are displayed only for years <strong>on and after your Start Age for Retirement Spending</strong> (Age {startAge || 'Retirement'}):
   </p>
 
   <div class="card mb-3 border-secondary-subtle bg-light">
@@ -71,11 +71,10 @@
         <span class="badge bg-secondary">Pre-Retirement Years</span>
         <strong class="text-dark">Prior to Retirement Spending Start Age: Displayed as "N/A"</strong>
       </div>
-      <p class="small text-secondary mb-2">During your working and accumulation years before retirement spending begins:</p>
+      <p class="small text-secondary mb-2">Before retirement spending begins:</p>
       <ul class="small text-secondary ps-3 mb-0">
-        <li>Everyday living expenses and routine wage/payroll taxes (income tax withholding, FICA, Medicare) are funded directly from your ongoing employment earnings and routine household budget.</li>
-        <li>Because the model's objective is to evaluate the <strong>sustainability and longevity of your investment portfolio</strong> across retirement, working-years wage taxes and household living expenses are outside the scope of retirement portfolio withdrawals.</li>
-        <li>Consequently, Taxes &amp; Penalties are marked as <strong>N/A</strong> for these accumulation years.</li>
+        <li>The simulator does not model working-years wages, payroll taxes (FICA/Medicare), or everyday living expenses funded by your paycheck.</li>
+        <li>To keep the projection tables focused on retirement cash flows, this column shows <strong>N/A</strong> before retirement spending begins (though any portfolio taxes on taxable yields, inherited distributions, or pre-retirement withdrawals are still modeled and shown on the <strong>Charts</strong> tab).</li>
       </ul>
     </div>
   </div>
@@ -88,10 +87,10 @@
       </div>
       <p class="small text-secondary mb-2">Beginning in the year you reach your Start Age for Retirement Spending, full federal and state tax liability is modeled dynamically each year:</p>
       <ul class="small text-secondary ps-3 mb-0">
-        <li><strong>Federal &amp; State Ordinary Income Taxes:</strong> Computed on taxable retirement income, including pension payments, taxable Social Security benefits, pre-tax account withdrawals (RMDs and discretionary 401(k)/IRA draws), plus ordinary dividends and taxable interest.</li>
-        <li><strong>Preferential Capital Gains Taxes:</strong> Computed on qualified dividends and capital gains distributions from taxable accounts using preferential long-term capital gains tax brackets.</li>
-        <li><strong>Early Withdrawal Penalties:</strong> Includes the 10% IRS penalty on early non-exempt pre-tax distributions taken prior to age 59½.</li>
-        <li><strong>Specified Additional Taxes:</strong> Any custom recurring or lump-sum taxes entered in your plan.</li>
+        <li><strong>Federal &amp; State Ordinary Income Taxes:</strong> Computed on taxable income streams (such as pensions), taxable Social Security benefits, own and inherited pre-tax withdrawals (RMDs and discretionary draws), non-medical HSA withdrawals, ordinary dividends, and taxable interest.</li>
+        <li><strong>Preferential Capital Gains Taxes:</strong> Computed on qualified dividends, capital gains distributions, and realized capital gains from taxable withdrawals using long-term capital gains brackets.</li>
+        <li><strong>Early Withdrawal Penalties:</strong> Includes the 10% IRS penalty on non-exempt own pre-tax withdrawals before age 59½ and the 20% penalty on non-medical HSA withdrawals before age 65.</li>
+        <li><strong>Other Specified Taxes:</strong> Any custom recurring or one-time taxes entered under Other Taxes.</li>
       </ul>
     </div>
   </div>

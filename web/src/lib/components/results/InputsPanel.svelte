@@ -251,7 +251,7 @@
 
       {#each topSliders as s (s.name)}{@render slider(s, 'mb-3')}{/each}
 
-      <h5 class="mt-4 border-bottom pb-1 text-secondary">Asset Allocations & Average Returns</h5>
+      <h5 class="mt-4 border-bottom pb-1 text-secondary">Account Balances & Average Returns</h5>
       {#each returnSliders as s (s.name)}{@render slider(s, 'mb-2')}{/each}
 
       <div class="mt-3 mb-2 p-2 bg-light rounded border">
@@ -339,9 +339,9 @@
           </label>
         </div>
         <div class="form-text mt-2">
-          Each year after retirement begins, regular spending rises with inflation (skipped after a down year while withdrawals run
-          above their starting rate), is cut 10% if the withdrawal rate climbs more than 20% above its starting level (never in the
-          final 15 years), and is raised 10% if it falls more than 20% below.
+          Each year after regular spending begins, spending rises with inflation (if enabled—skipped after a down portfolio year while the
+          spending rate exceeds its starting rate), is cut 10% if the spending rate climbs &gt;20% above its starting rate (up to 1 cut
+          per 10 retirement years, and never in the final 15 years), and is raised 10% if it falls &gt;20% below.
         </div>
 
         <hr class="my-3">
@@ -429,7 +429,7 @@
           <option value="solve_spouse">Solve for Spouse (Keep Your Retirement Age Fixed)</option>
         </select>
         <div class="form-text">
-          Choose how to solve for combined retirement ages.
+          Choose how to coordinate retirement ages for a couple.
         </div>
       </div>
     {/if}

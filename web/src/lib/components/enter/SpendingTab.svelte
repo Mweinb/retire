@@ -166,7 +166,7 @@
   <h3 class="mb-2">Other Taxes</h3>
   <div class="alert alert-info border-0 shadow-sm mb-3">
     <i class="fa-solid fa-circle-info me-2"></i>
-    This calculator factors in a rough estimate of federal and state income taxes on Income Streams and Social Security. This includes a rough approximation of taxes on estimated capital gains and dividends in your taxable accounts. There are other taxes, such as the Net Investment Income Tax (NIIT), and income-based governmental surcharges, such as the surcharges for Medicare (IRMAA), that this calculator does not automatically include. If you expect to incur any of these taxes or surcharges or you are subject to any other types of taxes, enter them below.
+    The simulator automatically estimates federal and state income taxes on pre-tax withdrawals (including RMDs), non-medical HSA withdrawals, taxable income streams, Social Security, and taxable account yields and realized capital gains. It does not automatically model surcharges such as Medicare IRMAA or the Net Investment Income Tax (NIIT). Enter any additional recurring or one-time taxes or surcharges below.
   </div>
 
   <div id="otherTaxesContainer">

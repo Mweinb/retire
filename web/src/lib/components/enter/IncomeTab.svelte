@@ -60,7 +60,7 @@
     <div id="{who}_ss_fields_group">
       <div class="row">
         <div class="col-6 mb-3">
-          <label class="form-label fw-semibold" for="{who}_ss_amount">{v.receiving ? 'Current Benefit Amount' : 'Initial Amount'}</label>
+          <label class="form-label fw-semibold" for="{who}_ss_amount">{v.receiving ? "Current Benefit (Today's $)" : "Estimated Initial Benefit (Today's $)"}</label>
           <MoneyInput id="{who}_ss_amount" class="form-control currency-input" dollarSign bind:value={getAmount, setAmount} />
         </div>
         <div class="col-6 mb-3">
@@ -83,7 +83,7 @@
 
 <div class="card p-4 mb-4 border-primary">
   <h3 class="mb-1 text-primary">Social Security</h3>
-  <p class="text-secondary small mb-3">Configure Social Security benefits for you and your spouse.</p>
+  <p class="text-secondary small mb-3">Configure Social Security benefits in today's dollars (automatically adjusted for inflation).</p>
   <div class="row">
     <div class="col-md-6 border-end" id="user_ss_container">
       <h4 class="h6 fw-bold text-primary mb-3">Your Social Security</h4>
@@ -100,7 +100,7 @@
 
 <div class="card p-4 mb-4">
   <h3 class="mb-1">Other Income Streams & Benefits</h3>
-  <p class="text-secondary small mb-3">Enter pensions, annuity payments, consulting income, spouse's continuing income or other non-Social Security sources of non-portfolio income that will be received after <span id="otherIncomeSpendingStartAgeText">{spendingStartText(plan, people)}</span>.</p>
+  <p class="text-secondary small mb-3">Enter pensions, annuities, rental income, consulting, or other non-portfolio income received after <span id="otherIncomeSpendingStartAgeText">{spendingStartText(plan, people)}</span> (exclude regular pre-retirement salary assumed to cover pre-retirement living costs).</p>
 
   <div id="incomeStreamsContainer" class="mb-3">
     {#each plan.income_sources ?? [] as _, i (plan.income_sources![i])}

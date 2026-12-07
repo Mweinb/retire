@@ -377,9 +377,9 @@
       <div class="alert alert-light border small text-secondary mb-4 p-3 rounded-3" style="max-width: 650px;">
         <i class="fa-solid fa-shield-halved text-primary me-2"></i>
         {#if married}
-          For married couples, life insurance proceeds paid upon the first death are treated as having been deposited into your taxable brokerage assets to help fund ongoing living costs for the surviving spouse.
+          For married couples, proceeds paid upon the first death are deposited into Taxable Brokerage assets in the year after death to support the surviving spouse. Any policy on the second (or simultaneously deceased) spouse flows to your estate / heirs.
         {:else}
-          Life insurance proceeds will flow to your estate or designated heirs upon your death.
+          Proceeds payable upon your death flow to your estate / heirs and are included in ending wealth.
         {/if}
       </div>
 

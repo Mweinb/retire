@@ -53,7 +53,7 @@
                 </div>
             </div>
 
-            <h6 class="fw-bold text-dark mb-3"><i class="fa fa-sliders text-primary me-2"></i>Default Assumptions--you can modify these</h6>
+            <h6 class="fw-bold text-dark mb-3"><i class="fa fa-sliders text-primary me-2"></i>Default Assumptions (Editable per Account)</h6>
             <div class="table-responsive mb-4">
                 <table class="table table-bordered align-middle small mb-0 tax-assumptions-table">
                     <thead class="table-light">
@@ -87,13 +87,13 @@
                             <td class="fw-bold">Taxable Interest Yield</td>
                             <td><span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle fs-6">0.0%</span> / yr</td>
                             <td>Ordinary Income</td>
-                            <td>Assumed 0.0% for equity brokerage portfolios. Cash/Emergency accounts default to 100% ordinary interest.</td>
+                            <td>Defaults to 0.0% for all taxable accounts. For cash or money-market accounts held for retirement, enter your expected interest yield (and set Dividend Yield and Cap Gains Dist to 0%, and Cost Basis to 100%).</td>
                         </tr>
                         <tr>
                             <td class="fw-bold">Cost Basis Ratio</td>
                             <td><span class="badge bg-info-subtle text-info border border-info-subtle fs-6">70.0%</span> of balance</td>
                             <td>Non-taxable Return of Basis</td>
-                            <td>Assumed ~70% is invested principal (basis) and ~30% is unrealized capital gain. Withdrawals only trigger capital gains tax on the gain portion.</td>
+                            <td>Defaults to 70.0% invested principal (basis) and 30.0% unrealized capital gain. Withdrawals trigger capital gains tax only on the gain portion.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -104,8 +104,8 @@
                     <div class="card h-100 border rounded-3 p-3 bg-light">
                         <h6 class="fw-bold text-dark mb-2"><i class="fa fa-refresh text-success me-2"></i>Dynamic Basis Reinvestment</h6>
                         <p class="small text-muted mb-0">
-                            In our simulation, annual dividends and capital gains distributions are assumed to be reinvested into the account. 
-                            Reinvested distributions increase your account's cost basis dollar-for-dollar, automatically reducing the realized taxable gain when you liquidate assets in retirement.
+                            Annual dividends, taxable interest, and capital gains distributions are treated as reinvested into the account,
+                            increasing cost basis dollar-for-dollar and reducing realized gains when you later sell assets.
                         </p>
                     </div>
                 </div>

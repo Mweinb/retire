@@ -98,7 +98,7 @@
         <span class="fw-semibold text-dark" id="cpiModalBaseMonthDisplay">{calc.baseMonth || '—'} (CPI-U: {calc.baseIndex ? calc.baseIndex.toFixed(3) : '—'})</span>
       </div>
       <div class="d-flex justify-content-between small py-1 border-bottom border-light">
-        <span class="text-secondary">Latest Column Eval Month ({periodDisplay}):</span>
+        <span class="text-secondary">Comparison Month ({periodDisplay} Column):</span>
         <span class="fw-semibold text-dark">{calc.evalMonth || '—'} (CPI-U: {calc.evalIndex ? calc.evalIndex.toFixed(3) : '—'}{isCappedToPrior ? ' - Latest Available' : ''})</span>
       </div>
       <div class="d-flex justify-content-between small py-1 border-bottom border-light">

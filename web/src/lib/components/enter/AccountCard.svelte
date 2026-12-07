@@ -247,6 +247,11 @@
           {/if}
         </div>
       </div>
+      {#if view.contrib_freq === 'one-time' || (employerEligible && view.employer_contrib_freq === 'one-time')}
+        <div class="small text-muted fst-italic mb-3">
+          One-time contributions occur at Contribution Start Age (or at First Death if selected).
+        </div>
+      {/if}
 
       <div class="form-check form-switch mb-3 ps-5">
         <input class="form-check-input acc-contrib-adjust-inf-check" type="checkbox" id="{uid}-inf" bind:checked={getAdjInf, setAdjInf} />
