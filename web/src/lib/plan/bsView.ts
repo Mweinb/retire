@@ -54,6 +54,51 @@ function allValueMaps(bs: BalanceSheetObj, create: boolean): Values[] {
 // Columns.
 // ---------------------------------------------------------------------------
 
+/** YYYY-MM-DD bounds accepted by date pickers. */
+const MIN_PERIOD_YEAR = 1900;
+const MAX_PERIOD_YEAR = 2200;
+
+/** Latest date across `bs.periods` (chronological), else `bs.current_period` or `fallback`. */
+export function latestPeriod(bs: BalanceSheetObj | null | undefined, fallback = '2026-02-28'): string {
+  const raw: unknown[] = Array.isArray(bs?.periods) ? bs.periods : [];
+  const valid = raw.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
+  if (valid.length) return [...new Set(valid)].sort().at(-1)!;
+  return (typeof bs?.current_period === 'string' && bs.current_period) || fallback;
+}
+
+/** Validate a YYYY-MM-DD calendar date within supported bounds. */
+export function validatePeriodDate(date: string): { valid: true; date: string } | { valid: false; error: string } {
+  const trimmed = date.trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  const y = m ? +m[1] : NaN;
+  const mo = m ? +m[2] : NaN;
+  const d = m ? +m[3] : NaN;
+  const parsed = m ? new Date(y, mo - 1, d) : null;
+  if (
+    !m || !parsed || y < MIN_PERIOD_YEAR || y > MAX_PERIOD_YEAR ||
+    parsed.getFullYear() !== y || parsed.getMonth() !== mo - 1 || parsed.getDate() !== d
+  ) {
+    return { valid: false, error: 'Please choose a valid date.' };
+  }
+  return { valid: true, date: trimmed };
+}
+
+/** Normalize a stored period string for `<input type="date">` (legacy `YYYY-MM` -> month-end). */
+export function normalizeEditableDate(p: string): string {
+  const trimmed = String(p ?? '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  const m = /^(\d{4})-(\d{2})$/.exec(trimmed);
+  if (m) {
+    const y = +m[1];
+    const mo = +m[2];
+    if (mo >= 1 && mo <= 12) {
+      const lastDay = new Date(y, mo, 0).getDate();
+      return `${m[1]}-${m[2]}-${String(lastDay).padStart(2, '0')}`;
+    }
+  }
+  return trimmed;
+}
+
 /** The latest date per quarter or year, or every date (getFilteredPeriodsByFrequency). */
 export function filterPeriodsByFrequency(periods: string[], freq: string): string[] {
   const sorted = [...new Set(periods)].sort();
@@ -101,6 +146,23 @@ export function chartLabel(p: string): string {
   return parts.length >= 2 ? `${MONTHS[parseInt(parts[1], 10) - 1] ?? parts[1]} ${parts[0]}` : p;
 }
 
+const yearMonthKey = (p: string): string => {
+  const parts = p.split('-');
+  if (parts.length < 2) return p;
+  const mo = parseInt(parts[1], 10);
+  return Number.isNaN(mo) ? p : `${parts[0]}-${String(mo).padStart(2, '0')}`;
+};
+
+/** Chart labels for a sorted list of periods, adding the day only when multiple columns share a month. */
+export function chartLabels(periods: string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const p of periods) {
+    const ym = yearMonthKey(p);
+    counts.set(ym, (counts.get(ym) ?? 0) + 1);
+  }
+  return periods.map((p) => ((counts.get(yearMonthKey(p)) ?? 0) > 1 ? periodLabel(p) : chartLabel(p)));
+}
+
 export interface Delta {
   diff: number;
   pct: number;
@@ -130,13 +192,16 @@ export type CpiSeries = Record<string, number>;
 
 /** YYYY-MM of the month before a date (getCpiPriorMonth); a bad date means "now". */
 export function cpiPriorMonth(dateStr: unknown, now = new Date()): string {
-  if (!dateStr) return '2026-08';
-  const parts = String(dateStr).trim().replace(/\//g, '-').split('-');
-  let y = parseInt(parts[0], 10);
-  let m = parts.length > 1 ? parseInt(parts[1], 10) : 1;
-  if (Number.isNaN(y) || Number.isNaN(m)) {
-    y = now.getFullYear();
-    m = now.getMonth() + 1;
+  let y = now.getFullYear();
+  let m = now.getMonth() + 1;
+  if (dateStr) {
+    const parts = String(dateStr).trim().replace(/\//g, '-').split('-');
+    const py = parseInt(parts[0], 10);
+    const pm = parts.length > 1 ? parseInt(parts[1], 10) : 1;
+    if (!Number.isNaN(py) && !Number.isNaN(pm)) {
+      y = py;
+      m = pm;
+    }
   }
   if (m === 1) {
     y -= 1;
@@ -152,8 +217,13 @@ function cpiIndex(cpi: CpiSeries, dateStr: unknown): { ym: string; index: number
   const keys = Object.keys(cpi).sort();
   if (!keys.length) return { ym, index: 100.0 };
   if (cpi[ym] !== undefined && cpi[ym] !== null) return { ym, index: cpi[ym] };
-  const k = ym < keys[0] ? keys[0] : keys[keys.length - 1];
-  return { ym: k, index: cpi[k] };
+  let latestPrior: string | null = null;
+  for (const k of keys) {
+    if (k <= ym && cpi[k] !== undefined && cpi[k] !== null) latestPrior = k;
+    else if (k > ym) break;
+  }
+  const chosen = latestPrior ?? keys[0];
+  return { ym: chosen, index: cpi[chosen] };
 }
 
 function latestCpi(cpi: CpiSeries): { ym: string; index: number } {
@@ -290,10 +360,10 @@ export function periodTotals(bs: BalanceSheetObj, p: string, taxRatePct: number)
   };
 }
 
-/** The KPI cards: the current column against the column before it in the full history (updateBsKpis). */
+/** The KPI cards: the latest column against the column before it in the full history (updateBsKpis). */
 export function kpis(bs: BalanceSheetObj, taxRatePct: number, today: string) {
-  const periods: string[] = Array.isArray(bs?.periods) ? bs.periods : [];
-  const curr = bs?.current_period || periods[periods.length - 1] || today;
+  const periods: string[] = Array.isArray(bs?.periods) ? [...new Set(bs.periods)].sort() : [];
+  const curr = periods.length ? periods[periods.length - 1] : (bs?.current_period || today);
   const prev = periods.length > 1 ? periods[periods.length - 2] : curr;
   const c = periodTotals(bs, curr, taxRatePct);
   const pv = periodTotals(bs, prev, taxRatePct);
@@ -307,6 +377,7 @@ export function kpis(bs: BalanceSheetObj, taxRatePct: number, today: string) {
 export type ChartMetric = 'gross_net_worth' | 'liquid_net_worth' | 'net_retirement' | 'breakdown';
 
 export interface ChartSeries {
+  dates: string[];
   labels: string[];
   gross: number[];
   liquid: number[];
@@ -319,13 +390,16 @@ export interface ChartSeries {
   homeEquity: number[];
 }
 
-/** Every column's chart values (renderBsHistoricalChart). */
+/** Every column's chart values in chronological order (renderBsHistoricalChart). */
 export function chartSeries(bs: BalanceSheetObj, taxRatePct: number): ChartSeries {
-  const periods: string[] = Array.isArray(bs?.periods) ? bs.periods : [];
-  const s: ChartSeries = { labels: [], gross: [], liquid: [], netRetirement: [], pretax: [], roth: [], taxableHsa: [], cash: [], other: [], homeEquity: [] };
+  const periods: string[] = Array.isArray(bs?.periods) ? [...new Set(bs.periods)].sort() : [];
+  const s: ChartSeries = {
+    dates: periods,
+    labels: chartLabels(periods),
+    gross: [], liquid: [], netRetirement: [], pretax: [], roth: [], taxableHsa: [], cash: [], other: [], homeEquity: [],
+  };
   for (const p of periods) {
     const t = periodTotals(bs, p, taxRatePct);
-    s.labels.push(chartLabel(p));
     s.gross.push(t.grossNetWorth);
     s.liquid.push(t.liquid);
     s.netRetirement.push(t.netRetirement);
@@ -376,9 +450,6 @@ export function viewModeState(bs: BalanceSheetObj): 'summary' | 'detailed' | 'mi
 // Edits.
 // ---------------------------------------------------------------------------
 
-const latestPeriod = (bs: BalanceSheetObj): string =>
-  Array.isArray(bs.periods) && bs.periods.length ? bs.periods[bs.periods.length - 1] : '2026-02-28';
-
 /** The month-end after the latest column, suggested for a new one (promptAddPeriodSnapshot). */
 export function suggestNextPeriod(bs: BalanceSheetObj, now = new Date()): string {
   const parts = latestPeriod(bs).split('-');
@@ -401,27 +472,71 @@ export function suggestNextPeriod(bs: BalanceSheetObj, now = new Date()): string
  * current column if it is the latest. Returns an error message, or null.
  */
 export function addPeriod(bs: BalanceSheetObj, date: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
-  const parsed = m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
-  if (!m || !parsed || parsed.getFullYear() !== +m[1] || parsed.getMonth() !== +m[2] - 1 || parsed.getDate() !== +m[3]) {
-    return 'Please choose a valid date.';
-  }
-  const newDate = date.trim();
+  const check = validatePeriodDate(date);
+  if (!check.valid) return check.error;
+  const newDate = check.date;
   bs.periods ??= [];
   if (bs.periods.includes(newDate)) return `A balance sheet column with date ${newDate} already exists.`;
   const latest = latestPeriod(bs);
   for (const vals of allValueMaps(bs, false)) vals[newDate] = vals[latest] !== undefined ? vals[latest] : 0.0;
   bs.periods.push(newDate);
-  bs.periods.sort();
-  bs.current_period = bs.periods[bs.periods.length - 1];
+  bs.periods = [...new Set(bs.periods)].sort();
+  bs.current_period = latestPeriod(bs);
+  return null;
+}
+
+/**
+ * Rename an existing column's date across `bs.periods` and all value maps,
+ * re-sort chronologically, update `bs.current_period` to the latest-dated column,
+ * update matching `target_base_date` references, and adjust view filters so the
+ * edited column stays visible. Returns an error message, or null.
+ */
+export function renamePeriod(bs: BalanceSheetObj, oldDate: string, date: string): string | null {
+  const check = validatePeriodDate(date);
+  if (!check.valid) return check.error;
+  const newDate = check.date;
+  if (newDate === oldDate) return null;
+  bs.periods ??= [];
+  if (!bs.periods.includes(oldDate)) return `Balance sheet column ${oldDate} was not found.`;
+  if (bs.periods.includes(newDate)) return `A balance sheet column with date ${newDate} already exists.`;
+
+  for (const vals of allValueMaps(bs, false)) {
+    if (oldDate in vals) {
+      vals[newDate] = vals[oldDate];
+      delete vals[oldDate];
+    }
+  }
+  bs.periods = [...new Set(bs.periods.map((x: string) => (x === oldDate ? newDate : x)))].sort();
+  bs.current_period = latestPeriod(bs);
+
+  const emg = cats(bs).emergency;
+  if (emg && emg.target_base_date === oldDate) emg.target_base_date = newDate;
+  for (const g of goalGroups(bs)) {
+    if (g && g.target_base_date === oldDate) g.target_base_date = newDate;
+  }
+
+  const freq = bs.period_view_frequency || 'all';
+  if (freq !== 'all' && !filterPeriodsByFrequency(bs.periods, freq).includes(newDate)) {
+    bs.period_view_frequency = 'all';
+  }
+  const effectiveFreq = bs.period_view_frequency || 'all';
+  const candidates = filterPeriodsByFrequency(bs.periods, effectiveFreq);
+  const limit = bs.period_view_limit;
+  if (typeof limit === 'number' && limit > 0) {
+    const idx = candidates.indexOf(newDate);
+    if (idx >= 0) {
+      const needed = candidates.length - idx;
+      if (needed > limit) bs.period_view_limit = needed;
+    }
+  }
   return null;
 }
 
 /** Remove a column and its values (the last remaining column can't be removed). */
 export function removePeriod(bs: BalanceSheetObj, p: string): boolean {
   if (!Array.isArray(bs.periods) || bs.periods.length <= 1) return false;
-  bs.periods = bs.periods.filter((x: string) => x !== p);
-  bs.current_period = bs.periods[bs.periods.length - 1];
+  bs.periods = [...new Set(bs.periods.filter((x: string) => x !== p))].sort();
+  bs.current_period = latestPeriod(bs);
   for (const vals of allValueMaps(bs, false)) delete vals[p];
   return true;
 }
@@ -474,7 +589,7 @@ export function addGoalGroup(bs: BalanceSheetObj, name: string, target: number, 
     name,
     target_amount: target,
     target_auto_inflate: false,
-    target_base_date: bs.current_period,
+    target_base_date: latestPeriod(bs),
     accounts: [{
       id: `acc_g_${now}`, name: `${name} Savings Account`, institution: '[To be added]', owner: 'user', type: 'cash',
       include_in_retirement: false, values: zeroValues(bs),

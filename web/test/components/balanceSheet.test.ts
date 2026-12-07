@@ -155,6 +155,106 @@ describe('editing', () => {
     stop();
   });
 
+  it('edits column dates via popup modal, updates Current/KPIs/CPI/Account Cards/Rebalance, and deletes latest column', async () => {
+    const plan = loadSaved('sept27');
+    const bs0 = plan.balance_sheet as Record<string, any>;
+    const oldLatest = bs0.periods[bs0.periods.length - 1];
+    const oldFirst = bs0.periods[0];
+    // Configure emergency fund with auto-inflate tied to oldLatest and a goal with a custom base date.
+    bs0.categories.emergency.target_amount = 20000;
+    bs0.categories.emergency.target_auto_inflate = true;
+    bs0.categories.emergency.target_base_date = oldLatest;
+    bs0.categories.goals.goal_groups = [{
+      id: 'g_custom',
+      name: 'Custom Ref Goal',
+      target_amount: 10000,
+      target_auto_inflate: true,
+      target_base_date: '2020-01-01',
+      accounts: [{ id: 'acc_gc', name: 'Goal Cash', type: 'cash', include_in_retirement: false, values: { [oldFirst]: 1000, [oldLatest]: 2000 } }],
+    }];
+    bs0.period_view_frequency = 'yearly';
+    bs0.period_view_limit = 2;
+
+    const { store, stop } = setup(plan);
+    await tab('balance-sheet');
+    const bs = bsOf(store);
+
+    // Every visible column has both edit and remove buttons when multiple columns exist.
+    const visibleCount = $$('#bsTableHead th').length - 5;
+    expect($$('.bs-edit-period').length).toBe(visibleCount);
+    expect($$('.bs-remove-period').length).toBe(visibleCount);
+
+    // Click edit on the first visible column; test duplicate error then rename past oldLatest.
+    const firstEditBtn = $$('.bs-edit-period')[0];
+    const firstOldDate = firstEditBtn.getAttribute('aria-label')!.replace('Edit column date ', '');
+    const firstOldNetWorth = periodTotals(bs, firstOldDate, effectiveTaxRate(bs, calculateMarginalTaxRate(store.plan))).grossNetWorth;
+    await fireEvent.click(firstEditBtn);
+    expect($('#editPeriodModal')).not.toBeNull();
+    expect($('#editPeriodDate').value).toBe(firstOldDate);
+
+    await fireEvent.input($('#editPeriodDate'), { target: { value: oldLatest } });
+    await fireEvent.click($('#confirmEditPeriod'));
+    expect($('#editPeriodError').textContent).toMatch(/already exists/);
+
+    await fireEvent.input($('#editPeriodDate'), { target: { value: '2027-06-30' } });
+    await fireEvent.click($('#confirmEditPeriod'));
+    expect($('#editPeriodModal')).toBeNull();
+
+    // Newly-latest column 2027-06-30 becomes Current, updates KPIs and keeps custom base date untouched.
+    expect(bs.current_period).toBe('2027-06-30');
+    expect($$('#bsTableHead th').some((th) => /Jun 30, 2027/.test(th.textContent!) && /Current/.test(th.textContent!))).toBe(true);
+    expect($('#kpiGrossNetWorth').textContent).toBe(money(firstOldNetWorth));
+    expect(bs.categories.emergency.target_base_date).toBe(oldLatest);
+    expect(bs.categories.goals.goal_groups[0].target_base_date).toBe('2020-01-01');
+
+    // Rename the column carrying emergency's target_base_date back to 2024-01-15 -> matching target_base_date updates,
+    // view frequency resets to 'all' and limit bumps minimally so 2024-01-15 stays visible.
+    await fireEvent.click($(`[aria-label="Edit column date ${oldLatest}"]`));
+    await fireEvent.input($('#editPeriodDate'), { target: { value: '2024-01-15' } });
+    await fireEvent.click($('#confirmEditPeriod'));
+    expect(bs.categories.emergency.target_base_date).toBe('2024-01-15');
+    expect(bs.period_view_frequency).toBe('all');
+    expect(visiblePeriods(bs, TODAY)).toContain('2024-01-15');
+
+    // Verify TargetCpiModal reflects the latest column (2027-06-30) in its labels.
+    await fireEvent.click($('[aria-label="Configure CPI-U inflation adjustment"]'));
+    expect($('#targetCpiModal').textContent).toContain('Jun 30, 2027');
+    await fireEvent.keyDown(window, { key: 'Escape' });
+
+    // Switching to Account Cards and Rebalance reflects the newly-current 2027-06-30 column.
+    const pretaxAcc = categoryAccounts(bs, 'pretax').find((a) => a.include_in_retirement)!;
+    await tab('assets');
+    const card = $$('.account-card-col').find((c) => $('.account-name-input', c).value === pretaxAcc.name)!;
+    expect($('.currency-input', card).value).toBe(money(pretaxAcc.values['2027-06-30'] ?? 0));
+
+    await tab('rebalance');
+    expect($('#rebLatestPeriodDate').textContent).toBe('Jun 30, 2027');
+
+    // Delete the rightmost/latest column (2027-06-30) -> Current reverts to remaining latest column.
+    await tab('balance-sheet');
+    await fireEvent.click($('[aria-label="Remove column 2027-06-30"]'));
+    const bsAfter = bsOf(store);
+    expect(bsAfter.periods).not.toContain('2027-06-30');
+    expect(bsAfter.current_period).toBe(bsAfter.periods[bsAfter.periods.length - 1]);
+    stop();
+  });
+
+  it('pre-fills legacy YYYY-MM column dates with month-end when editing', async () => {
+    const plan = loadSaved('sept27');
+    const bs0 = plan.balance_sheet as Record<string, any>;
+    bs0.periods = ['2025-12'];
+    bs0.current_period = '2025-12';
+    const { store, stop } = setup(plan);
+    await tab('balance-sheet');
+
+    await fireEvent.click($('[aria-label="Edit column date 2025-12"]'));
+    expect($('#editPeriodDate').value).toBe('2025-12-31');
+    await fireEvent.click($('#confirmEditPeriod'));
+    expect(bsOf(store).periods).toEqual(['2025-12-31']);
+    expect(bsOf(store).current_period).toBe('2025-12-31');
+    stop();
+  });
+
   it('collapses sections and switches column scope and frequency', async () => {
     const plan = loadSaved('sept27');
     const bs0 = plan.balance_sheet as Record<string, any>;

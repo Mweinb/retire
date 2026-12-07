@@ -8,6 +8,7 @@
     addDebt,
     addMortgage,
     addProperty,
+    latestPeriod,
   } from "../../../plan/bsView";
   import { buildDefaultBalanceSheet } from "../../../plan/balanceSheet";
   import { formatMoney } from "../../../app/format";
@@ -34,7 +35,7 @@
   }
 
   const bs = ensureBs();
-  const currentPeriod = bs.current_period || today;
+  const currentPeriod = latestPeriod(bs, today);
 
   // ---------------------------------------------------------------------------
   // Emergency Fund (Multiple Accounts Supported)
@@ -53,7 +54,7 @@
   let emergencyAccounts = $state<EmgAccountDraft[]>(
     existingEmgAccounts.length > 0
       ? existingEmgAccounts.map((a: any, idx: number) => {
-          const val = a.values?.[today] ?? a.values?.[currentPeriod];
+          const val = a.values?.[currentPeriod];
           const defaultName =
             idx === 0 ? "High-Yield Savings" : `Emergency Account ${idx + 1}`;
           const rawName =
@@ -149,7 +150,6 @@
         values: {
           ...(a.values || {}),
           [currentPeriod]: bal,
-          [today]: bal,
         },
       };
     });
@@ -179,7 +179,7 @@
   function goalAccountBalance(g: any): number {
     if (!g?.accounts || !Array.isArray(g.accounts)) return 0;
     return g.accounts.reduce((sum: number, acc: any) => {
-      const val = acc.values?.[today] ?? acc.values?.[currentPeriod];
+      const val = acc.values?.[currentPeriod];
       return sum + (Number(val) || 0);
     }, 0);
   }
@@ -228,7 +228,7 @@
     goalDraftTarget = tgt > 0 ? tgt : undefined;
     if (g.accounts && g.accounts.length > 0) {
       goalDraftAccounts = g.accounts.map((a: any, idx: number) => {
-        const val = a.values?.[today] ?? a.values?.[currentPeriod];
+        const val = a.values?.[currentPeriod];
         return {
           id: a.id,
           name: a.name || `${goalDraftName} Account ${idx + 1}`,
@@ -319,7 +319,6 @@
         values: {
           ...(a.values || {}),
           [currentPeriod]: cur,
-          [today]: cur,
         },
       };
     });
@@ -400,8 +399,7 @@
   // ---------------------------------------------------------------------------
   const dailyCat = bs.categories?.daily;
   const dailyAcc = dailyCat?.accounts?.[0];
-  const initChecking =
-    dailyAcc?.values?.[today] ?? dailyAcc?.values?.[currentPeriod];
+  const initChecking = dailyAcc?.values?.[currentPeriod];
   let checkingBalance = $state<number | undefined>(
     initChecking !== undefined && Number(initChecking) > 0
       ? Number(initChecking)
@@ -424,7 +422,6 @@
     acc.values = {
       ...(acc.values || {}),
       [currentPeriod]: Number(checkingBalance) || 0,
-      [today]: Number(checkingBalance) || 0,
     };
     checkingSaved = true;
   }
@@ -446,7 +443,7 @@
   let otherAccounts = $state<OtherAccountDraft[]>(
     existingOtherAccounts.length > 0
       ? existingOtherAccounts.map((a: any, idx: number) => {
-          const val = a.values?.[today] ?? a.values?.[currentPeriod];
+          const val = a.values?.[currentPeriod];
           return {
             id: a.id,
             name: a.name || (idx === 0 ? "Non-Retirement Brokerage" : `Other Account ${idx + 1}`),
@@ -521,7 +518,6 @@
         values: {
           ...(a.values || {}),
           [currentPeriod]: bal,
-          [today]: bal,
         },
       };
     });
@@ -534,16 +530,13 @@
   const propCat = bs.categories?.real_estate;
   const prop0 = propCat?.properties?.[0];
   let propertyName = $state(prop0?.name || "Primary Residence");
-  const initPropVal =
-    prop0?.market_values?.[today] ?? prop0?.market_values?.[currentPeriod];
+  const initPropVal = prop0?.market_values?.[currentPeriod];
   let propertyValue = $state<number | undefined>(
     initPropVal !== undefined && Number(initPropVal) > 0
       ? Number(initPropVal)
       : undefined,
   );
-  const initMortBal =
-    prop0?.mortgages?.[0]?.balances?.[today] ??
-    prop0?.mortgages?.[0]?.balances?.[currentPeriod];
+  const initMortBal = prop0?.mortgages?.[0]?.balances?.[currentPeriod];
   let hasMortgage = $state(
     initMortBal !== undefined && Number(initMortBal) > 0,
   );
@@ -570,7 +563,6 @@
     p.market_values = {
       ...(p.market_values || {}),
       [currentPeriod]: Number(propertyValue) || 0,
-      [today]: Number(propertyValue) || 0,
     };
     if (hasMortgage && Number(mortgageBalance) > 0) {
       if (!p.mortgages || p.mortgages.length === 0) {
@@ -579,7 +571,6 @@
       p.mortgages[0].balances = {
         ...(p.mortgages[0].balances || {}),
         [currentPeriod]: Number(mortgageBalance) || 0,
-        [today]: Number(mortgageBalance) || 0,
       };
     }
     propertySaved = true;
@@ -598,14 +589,14 @@
 
   const rawDebts: any[] = Array.isArray(bs.categories?.debts) ? bs.categories.debts : [];
   const activeDebts = rawDebts.filter((d: any) => {
-    const val = d.values?.[today] ?? d.values?.[currentPeriod];
+    const val = d.values?.[currentPeriod];
     return val !== undefined && Number(val) > 0;
   });
 
   let debtList = $state<DebtDraft[]>(
     activeDebts.length > 0
       ? activeDebts.map((d: any, idx: number) => {
-          const val = d.values?.[today] ?? d.values?.[currentPeriod];
+          const val = d.values?.[currentPeriod];
           return {
             id: d.id,
             name: d.name || (idx === 0 ? "Auto Loan" : `Loan ${idx + 1}`),
@@ -672,7 +663,6 @@
         values: {
           ...(d.values || {}),
           [currentPeriod]: bal,
-          [today]: bal,
         },
       };
     });

@@ -5,7 +5,7 @@
   import {
     addCategoryAccount, addGoalAccount, addMortgage, calcDelta, categoryAccounts, categoryTitle, type CpiSeries, type Delta,
     effectiveTarget, emergencyStatus, emergencyTargetBase, goalGroups, goalGroupStatus, type GoalStatus, isCollapsed,
-    isGoalCollapsed, periodLabel, periodTotals, properties, debts as debtList, toggleCategory, toggleGoalGroup,
+    isGoalCollapsed, latestPeriod, periodLabel, periodTotals, properties, debts as debtList, toggleCategory, toggleGoalGroup,
   } from '../../plan/bsView';
   import type { Obj } from '../../plan/pyutil';
   import InstitutionInput from '../shared/InstitutionInput.svelte';
@@ -20,6 +20,7 @@
     hasOverride: boolean;
     cpi: CpiSeries;
     duplicateKeys: Set<string>;
+    onEditPeriod: (p: string) => void;
     onRemovePeriod: (p: string) => void;
     onShowGoal: (s: GoalStatus) => void;
     onEditTarget: (t: CpiTarget) => void;
@@ -30,12 +31,12 @@
     onAddDebt: () => void;
   }
   let {
-    bs = $bindable(), periods, taxRate, autoRate, hasOverride, cpi, duplicateKeys, onRemovePeriod, onShowGoal, onEditTarget,
+    bs = $bindable(), periods, taxRate, autoRate, hasOverride, cpi, duplicateKeys, onEditPeriod, onRemovePeriod, onShowGoal, onEditTarget,
     onOverrideRate, onAddGoal, onAddProperty, onAddDebt,
   }: Props = $props();
 
   const span = $derived(periods.length + 5);
-  const curr = $derived(periods[periods.length - 1]);
+  const curr = $derived(latestPeriod(bs, periods[periods.length - 1] ?? ''));
   const totals = $derived(periods.map((p) => periodTotals(bs, p, taxRate)));
   const last = $derived(totals[totals.length - 1]);
   const before = $derived(totals.length > 1 ? totals[totals.length - 2] : last);
@@ -78,7 +79,7 @@
       title: 'Emergency Fund Target — CPI-U Inflation',
       target: emergencyTargetBase(bs),
       autoInflate: !!emg.target_auto_inflate,
-      baseDate: emg.target_base_date || bs.current_period || curr,
+      baseDate: emg.target_base_date || curr,
       save: (target, auto, date) => {
         Object.assign(emg, { target_amount: target, target_auto_inflate: auto, target_base_date: date });
         bs.emergency_goal_amount = target;
@@ -91,7 +92,7 @@
       title: `${g.name || 'Goal'} Target — CPI-U Inflation`,
       target: parseFloat(g.target_amount || 0.0),
       autoInflate: !!g.target_auto_inflate,
-      baseDate: g.target_base_date || bs.current_period || curr,
+      baseDate: g.target_base_date || curr,
       save: (target, auto, date) => Object.assign(g, { target_amount: target, target_auto_inflate: auto, target_base_date: date }),
     });
   }
@@ -181,7 +182,7 @@
   {#if c.autoInflate}
     {@const pct = `${c.inflationPct >= 0 ? '+' : ''}${c.inflationPct}%`}
     <button type="button" class="badge bg-primary-subtle text-primary border border-primary-subtle clickable py-1 px-2"
-      title="Base Target {money(c.baseTarget)} (Ref Month: {c.baseMonth}) adjusted by {pct} CPI-U to {c.evalMonth}" onclick={stop(onClick)}>
+      title="Base Target {money(c.baseTarget)} (Ref Month: {c.baseMonth}) adjusted by {pct} CPI-U to {c.evalMonth} (latest column {periodLabel(curr)})" onclick={stop(onClick)}>
       <i class="fa-solid fa-arrow-trend-up me-1"></i>CPI: {money(c.effectiveTarget)} ({pct})</button>
   {/if}
 {/snippet}
@@ -251,12 +252,19 @@
     <tr>
       <th class="bs-sticky-col">Account / Category Name</th>
       <th class="bs-inst-col text-center">Institution / Notes</th>
-      {#each periods as p, i (p)}
+      {#each periods as p (p)}
         <th class="text-end" style="min-width: 104px;">
-          <div>{periodLabel(p)}{#if (bs.periods?.length ?? 0) > 1 && i < periods.length - 1}
-            <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-1 text-decoration-none bs-remove-period" title="Remove snapshot"
-              aria-label="Remove column {p}" onclick={() => onRemovePeriod(p)}><i class="fa fa-times-circle"></i></button>{/if}</div>
-          {#if p === bs.current_period}
+          <div class="d-inline-flex align-items-center justify-content-end gap-1">
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-reset fw-bold text-uppercase bs-edit-period"
+              title="Edit column date" aria-label="Edit column date {p}" onclick={() => onEditPeriod(p)}>
+              {periodLabel(p)}<i class="fa-solid fa-pen fa-xs ms-1 opacity-75"></i>
+            </button>
+            {#if (bs.periods?.length ?? 0) > 1}
+              <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none bs-remove-period" title="Remove snapshot"
+                aria-label="Remove column {p}" onclick={() => onRemovePeriod(p)}><i class="fa fa-times-circle"></i></button>
+            {/if}
+          </div>
+          {#if p === curr}
             <div class="mt-1"><span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.7rem; font-weight: 600; text-transform: uppercase;">Current</span></div>
           {/if}
         </th>
@@ -290,7 +298,7 @@
                   const emg = (bs.categories.emergency ??= { title: 'Emergency Fund Accounts', accounts: [] });
                   emg.target_amount = v ?? 0;
                   bs.emergency_goal_amount = v ?? 0;
-                  emg.target_base_date ||= bs.current_period;
+                  emg.target_base_date ||= curr;
                 }} />
               <button type="button" class={['btn btn-sm py-0 px-1 border-0', emgStatus.calc.autoInflate ? 'text-primary fw-bold' : 'text-secondary']}
                 title="Configure CPI-U Inflation Adjustment" aria-label="Configure CPI-U inflation adjustment" onclick={editEmergencyTarget}>
@@ -348,7 +356,7 @@
                 <MoneyInput class="form-control form-control-sm bs-seamless-input currency-input text-end py-0 fw-semibold bs-goal-target" dollarSign
                   bind:value={() => parseFloat(g.target_amount || 0), (v) => {
                     g.target_amount = v ?? 0;
-                    g.target_base_date ||= bs.current_period;
+                    g.target_base_date ||= curr;
                   }} />
                 <button type="button" class={['btn btn-sm py-0 px-1 border-0', st.calc.autoInflate ? 'text-primary fw-bold' : 'text-secondary']}
                   title="Configure CPI-U Inflation Adjustment" aria-label="Configure CPI-U inflation adjustment" onclick={() => editGoalTarget(g)}>

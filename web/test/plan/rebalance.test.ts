@@ -34,6 +34,15 @@ describe('accounts and defaults', () => {
     expect(a[4].category_title).toBe('Car');
   });
 
+  it('resolves the latest chronological column even when periods are unsorted', () => {
+    const unsorted = structuredClone(sheet) as any;
+    unsorted.periods = ['2025-12-31', '2025-06-30'];
+    unsorted.current_period = '2025-06-30';
+    const { latestPeriod, accounts: a } = latestSheetAccounts(unsorted, '2026-01-15');
+    expect(latestPeriod).toBe('2025-12-31');
+    expect(a.find((x) => x.id === 'p1')?.balance).toBe(60000);
+  });
+
   it('seeds the selection and allocations once', () => {
     const reb = fresh();
     expect(seedRebalancing(reb, accounts())).toBe(true);

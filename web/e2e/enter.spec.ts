@@ -364,4 +364,49 @@ test.describe('Enter page', () => {
     const saved = await savedPlan(page);
     expect(saved.accounts.map((a: any) => a.name)).toEqual(['Fidelity 401(k)', "Sam's Roth 401(k)"]);
   });
+
+  test('a balance-sheet column date can be edited and any column deleted when multiple exist', async ({ page }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    const plan = richPlan();
+    await seed(page, plan);
+    await openTab(page, 'balance-sheet');
+
+    const periods = plan.balance_sheet!.periods as string[];
+    const firstCol = periods[0];
+    const latestCol = periods[periods.length - 1];
+
+    // Edit the first column's date past the current latest column.
+    await page.click(`[aria-label="Edit column date ${firstCol}"]`);
+    await expect(page.locator('#editPeriodModal')).toBeVisible();
+    await page.fill('#editPeriodDate', latestCol);
+    await page.click('#confirmEditPeriod');
+    await expect(page.locator('#editPeriodError')).toContainText('already exists');
+
+    await page.fill('#editPeriodDate', '2098-12-31');
+    await page.press('#editPeriodDate', 'Enter');
+    await expect(page.locator('#editPeriodModal')).toBeHidden();
+    await expect(page.locator('#bsTableHead th', { hasText: 'Dec 31, 2098' })).toContainText('Current');
+
+    // Delete the newly-latest column (2098-12-31).
+    page.once('dialog', (d) => d.accept());
+    await page.click('[aria-label="Remove column 2098-12-31"]');
+    await expect(page.locator('#bsTableHead th', { hasText: 'Dec 31, 2098' })).toHaveCount(0);
+
+    // Edit remaining latest column to 2097-06-30 and verify it persists across Manage round-trip.
+    await page.click(`[aria-label="Edit column date ${latestCol}"]`);
+    await page.fill('#editPeriodDate', '2097-06-30');
+    await page.click('#confirmEditPeriod');
+    await expect(page.locator('#bsTableHead th', { hasText: 'Jun 30, 2097' })).toContainText('Current');
+
+    await leaveViaManage(page);
+    const saved = await savedPlan(page);
+    expect(saved.balance_sheet.periods).toContain('2097-06-30');
+    expect(saved.balance_sheet.periods).not.toContain(latestCol);
+    expect(saved.balance_sheet.current_period).toBe('2097-06-30');
+    expect(consoleErrors).toEqual([]);
+  });
 });

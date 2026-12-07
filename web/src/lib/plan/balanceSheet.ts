@@ -5,7 +5,7 @@
 // Functions that need "today" (the Django code calls datetime.date.today()) take it as
 // a trailing YYYY-MM-DD argument, defaulting to the local date.
 import { pyBool, pyFloat } from '../engine/py';
-import { addPeriod } from './bsView';
+import { addPeriod, latestPeriod } from './bsView';
 import { getBool, getFloat, getInt, pyStr } from './coerce';
 import { calculateMarginalTaxRate } from './marginal';
 import { get, isObj, type Obj, or, pyEqual, title, todayIso } from './pyutil';
@@ -115,10 +115,13 @@ export function buildDefaultBalanceSheet(
   };
 }
 
-/** The current column: current_period, else the last period, else `fallback`. */
+/** The current column: latest chronological column in `periods`, else `current_period`, else `fallback`. */
 function currentPeriod(bs: Obj, fallback: string | null): string | null {
   const periods = get(bs, 'periods', []);
-  return or(get(bs, 'current_period'), or(pyBool(periods) ? periods[periods.length - 1] : periods, fallback)) || fallback;
+  if (Array.isArray(periods) && periods.length) {
+    return latestPeriod(bs, fallback ?? '');
+  }
+  return or(get(bs, 'current_period'), fallback) || fallback;
 }
 
 /**
@@ -142,6 +145,12 @@ export function parseBalanceSheet(raw: unknown, defaultData: Obj | null = null, 
   }
   if (bs === null) bs = buildDefaultBalanceSheet(null, 2026, defaultData, today);
 
+  if (Array.isArray(bs.periods) && bs.periods.length) {
+    bs.periods = [...new Set(bs.periods)].sort();
+    if (bs.current_period !== null && bs.current_period !== undefined) {
+      bs.current_period = latestPeriod(bs, today);
+    }
+  }
   const period = currentPeriod(bs, today);
   const cats = get(bs, 'categories', {});
   const fill = (o: Obj) => {

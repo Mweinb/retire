@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { syncAllTabs } from '../../src/lib/plan/bsSync';
 import {
-  addCategoryAccount, addDebt, addGoalAccount, addGoalGroup, addMortgage, addPeriod, addProperty, calcDelta, chartSeries,
-  cpiPriorMonth, duplicateSheetNames, effectiveTarget, effectiveTaxRate, emergencyStatus, filterPeriodsByFrequency, kpis,
-  periodLabel, periodTotals, removePeriod, setViewMode, suggestNextPeriod, toggleCategory, viewModeState, visiblePeriods,
+  addCategoryAccount, addDebt, addGoalAccount, addGoalGroup, addMortgage, addPeriod, addProperty, calcDelta, chartLabels,
+  chartSeries, cpiPriorMonth, duplicateSheetNames, effectiveTarget, effectiveTaxRate, emergencyStatus, filterPeriodsByFrequency,
+  kpis, latestPeriod, normalizeEditableDate, periodLabel, periodTotals, removePeriod, renamePeriod, setViewMode,
+  suggestNextPeriod, toggleCategory, viewModeState, visiblePeriods,
 } from '../../src/lib/plan/bsView';
 import type { Plan } from '../../src/lib/plan/types';
 import { loadPlanFixture } from '../fixtures';
@@ -48,7 +49,7 @@ describe('columns', () => {
     expect(suggestNextPeriod({ periods: ['2026-01-31'] })).toBe('2026-02-28');
   });
 
-  it('adds and removes columns', () => {
+  it('adds, renames, and removes columns', () => {
     const bs = sheet();
     expect(addPeriod(bs, '2025-12-31')).toBe('A balance sheet column with date 2025-12-31 already exists.');
     expect(addPeriod(bs, '2026-02-30')).toBe('Please choose a valid date.');
@@ -60,6 +61,46 @@ describe('columns', () => {
     expect(bs.current_period).toBe('2025-12-31');
     expect('2026-03-31' in bs.categories.debts[0].values).toBe(false);
     expect(removePeriod({ periods: ['x'] }, 'x')).toBe(false);
+  });
+
+  it('normalizes legacy YYYY-MM dates to month-end and resolves latestPeriod chronologically', () => {
+    expect(normalizeEditableDate('2025-12')).toBe('2025-12-31');
+    expect(normalizeEditableDate('2024-02')).toBe('2024-02-29');
+    expect(normalizeEditableDate('2026-03-15')).toBe('2026-03-15');
+    expect(latestPeriod({ periods: ['2026-06-30', '2025-12-31'], current_period: '2025-12-31' })).toBe('2026-06-30');
+  });
+
+  it('renames a column, migrates all maps, updates matching target_base_date only, and preserves visibility', () => {
+    const bs = sheet();
+    bs.categories.emergency.target_base_date = '2025-12-31';
+    bs.categories.goals.goal_groups[0].target_base_date = '2020-01-01';
+    bs.period_view_frequency = 'quarterly';
+    bs.period_view_limit = 2;
+
+    expect(renamePeriod(bs, '2025-12-31', '2025-06-30')).toMatch(/already exists/);
+    expect(renamePeriod(bs, '2025-12-31', '2026-02-30')).toBe('Please choose a valid date.');
+    expect(bs.periods).toEqual(['2025-03-31', '2025-06-30', '2025-12-31']);
+
+    // Rename latest column earlier than 2025-06-30 -> 2025-06-30 becomes current_period.
+    // Also shares Q2 with 2025-06-30 and is 2nd oldest -> frequency resets to 'all' and limit bumps to 2 (already 2, test limit bump next).
+    expect(renamePeriod(bs, '2025-12-31', '2025-04-15')).toBeNull();
+    expect(bs.periods).toEqual(['2025-03-31', '2025-04-15', '2025-06-30']);
+    expect(bs.current_period).toBe('2025-06-30');
+    expect(bs.period_view_frequency).toBe('all');
+    expect(bs.categories.pretax.accounts[0].values['2025-04-15']).toBe(120000);
+    expect('2025-12-31' in bs.categories.pretax.accounts[0].values).toBe(false);
+    expect(bs.categories.real_estate.properties[0].market_values['2025-04-15']).toBe(400000);
+    expect(bs.categories.real_estate.properties[0].mortgages[0].balances['2025-04-15']).toBe(250000);
+    expect(bs.categories.debts[0].values['2025-04-15']).toBe(8000);
+    expect(bs.categories.emergency.target_base_date).toBe('2025-04-15');
+    expect(bs.categories.goals.goal_groups[0].target_base_date).toBe('2020-01-01');
+    expect(visiblePeriods(bs, TODAY)).toContain('2025-04-15');
+
+    // Rename middle column before 2025-03-31 -> period_view_limit minimally bumps from 2 to 3.
+    expect(renamePeriod(bs, '2025-04-15', '2025-01-15')).toBeNull();
+    expect(bs.periods).toEqual(['2025-01-15', '2025-03-31', '2025-06-30']);
+    expect(bs.period_view_limit).toBe(3);
+    expect(visiblePeriods(bs, TODAY)).toEqual(['2025-01-15', '2025-03-31', '2025-06-30']);
   });
 });
 
@@ -86,10 +127,22 @@ describe('totals', () => {
     expect(calcDelta(5, 0)).toEqual({ diff: 5, pct: 0 });
     expect(calcDelta(-50, -100).pct).toBe(50);
     const s = chartSeries(sheet(), 25);
+    expect(s.dates).toEqual(['2025-03-31', '2025-06-30', '2025-12-31']);
     expect(s.labels).toEqual(['Mar 2025', 'Jun 2025', 'Dec 2025']);
     expect(s.cash).toEqual([0, 0, 28000]);
     expect(s.other).toEqual([0, 0, 0]);
     expect(s.gross[1]).toBe(100000 - 10000);
+  });
+
+  it('disambiguates chart labels only when multiple columns share a month and sorts chartSeries chronologically', () => {
+    expect(chartLabels(['2026-03-01', '2026-03-31', '2026-06-30'])).toEqual(['Mar 1, 2026', 'Mar 31, 2026', 'Jun 2026']);
+    const bs = sheet();
+    bs.periods = ['2025-12-31', '2025-03-31', '2025-06-30'];
+    bs.current_period = '2025-03-31';
+    expect(kpis(bs, 25, TODAY).current.grossNetWorth).toBe(345000);
+    const s = chartSeries(bs, 25);
+    expect(s.dates).toEqual(['2025-03-31', '2025-06-30', '2025-12-31']);
+    expect(s.labels).toEqual(['Mar 2025', 'Jun 2025', 'Dec 2025']);
   });
 
   it('includes other accounts in liquid and gross net worth but excludes them from net retirement', () => {
@@ -126,8 +179,13 @@ describe('CPI targets', () => {
     const c = effectiveTarget(cpi, 20000, true, '2025-01-01', '2025-12-31');
     expect(c).toMatchObject({ baseMonth: '2024-12', evalMonth: '2025-11', effectiveTarget: 21000, inflationPct: 5 });
     expect(effectiveTarget(cpi, 20000, false, '2025-01-01', '2025-12-31').effectiveTarget).toBe(20000);
-    // Months outside the series use its first or last month.
+    // Months outside or with gaps clamp to the latest available CPI-U month <= requested month.
     expect(effectiveTarget(cpi, 100, true, '1990-01-01', '2030-01-01')).toMatchObject({ baseMonth: '2024-12', evalMonth: '2025-11' });
+    expect(effectiveTarget(cpi, 100, true, '2025-01-01', '2025-09-15')).toMatchObject({ baseMonth: '2024-12', evalMonth: '2025-05' });
+    // Negative inflation adjustment when evalDate precedes baseDate.
+    const neg = effectiveTarget(cpi, 31500, true, '2025-12-15', '2025-01-15');
+    expect(neg.effectiveTarget).toBe(30000);
+    expect(neg.inflationPct).toBeLessThan(0);
   });
 
   it('reports goal status', () => {

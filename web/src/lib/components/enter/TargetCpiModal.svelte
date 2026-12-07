@@ -2,7 +2,7 @@
      (enter.js openTargetCpiModal / updateCpiModalPreview / saveTargetCpiModal). -->
 <script lang="ts">
   import { formatMoney } from '../../app/format';
-  import { type CpiSeries, effectiveTarget } from '../../plan/bsView';
+  import { type CpiSeries, cpiPriorMonth, effectiveTarget, periodLabel } from '../../plan/bsView';
   import MoneyInput from '../shared/MoneyInput.svelte';
   import Modal from '../shared/Modal.svelte';
 
@@ -37,6 +37,9 @@
   const baseDate = $derived(`${year || '2026'}-${month}-01`);
   const calc = $derived(effectiveTarget(cpi, amount, true, baseDate, currentPeriod));
   const diff = $derived(calc.effectiveTarget - calc.baseTarget);
+  const requestedEvalMonth = $derived(currentPeriod ? cpiPriorMonth(currentPeriod) : '');
+  const isCappedToPrior = $derived(!!calc.evalMonth && !!requestedEvalMonth && calc.evalMonth < requestedEvalMonth);
+  const periodDisplay = $derived(currentPeriod ? periodLabel(currentPeriod) : 'Current');
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
   function save() {
@@ -95,8 +98,8 @@
         <span class="fw-semibold text-dark" id="cpiModalBaseMonthDisplay">{calc.baseMonth || '—'} (CPI-U: {calc.baseIndex ? calc.baseIndex.toFixed(3) : '—'})</span>
       </div>
       <div class="d-flex justify-content-between small py-1 border-bottom border-light">
-        <span class="text-secondary">Current / Latest Month:</span>
-        <span class="fw-semibold text-dark">{calc.evalMonth || '—'} (CPI-U: {calc.evalIndex ? calc.evalIndex.toFixed(3) : '—'} - Latest FRED)</span>
+        <span class="text-secondary">Latest Column Eval Month ({periodDisplay}):</span>
+        <span class="fw-semibold text-dark">{calc.evalMonth || '—'} (CPI-U: {calc.evalIndex ? calc.evalIndex.toFixed(3) : '—'}{isCappedToPrior ? ' - Latest Available' : ''})</span>
       </div>
       <div class="d-flex justify-content-between small py-1 border-bottom border-light">
         <span class="text-secondary">Cumulative Inflation:</span>
@@ -104,7 +107,7 @@
           {calc.inflationPct >= 0 ? '+' : ''}{calc.inflationPct.toFixed(2)}%</span>
       </div>
       <div class="d-flex justify-content-between align-items-center pt-2">
-        <span class="fw-bold text-dark">Effective Target Today:</span>
+        <span class="fw-bold text-dark">Effective Target ({periodDisplay}):</span>
         <span class="fw-bold text-success fs-5" id="cpiModalEffectiveTargetDisplay">{formatMoney(calc.effectiveTarget, true)}</span>
       </div>
       <div class="text-end small text-muted mt-1">

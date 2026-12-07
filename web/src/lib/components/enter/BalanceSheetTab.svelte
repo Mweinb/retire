@@ -6,16 +6,16 @@
   import { formatMoney, parseNumberText } from '../../app/format';
   import {
     addDebt, addGoalGroup, addPeriod, addProperty, type ChartMetric, chartSeries, duplicateSheetNames, effectiveTaxRate,
-    type GoalStatus, hasRateOverride, kpis, periodLimit, removePeriod, setViewMode, suggestNextPeriod, viewModeState,
-    visiblePeriods,
+    type GoalStatus, hasRateOverride, kpis, latestPeriod, normalizeEditableDate, periodLimit, removePeriod, renamePeriod,
+    setViewMode, suggestNextPeriod, viewModeState, visiblePeriods,
   } from '../../plan/bsView';
   import { calculateMarginalTaxRate } from '../../plan/marginal';
   import { todayIso } from '../../plan/pyutil';
   import type { Plan } from '../../plan/types';
-  import AddPeriodModal from './AddPeriodModal.svelte';
   import BsChart from './BsChart.svelte';
   import BsTable from './BsTable.svelte';
   import GoalStatusModal from './GoalStatusModal.svelte';
+  import PeriodModal from './PeriodModal.svelte';
   import TabFooter from './TabFooter.svelte';
   import TargetCpiModal, { type CpiTarget } from './TargetCpiModal.svelte';
 
@@ -29,6 +29,7 @@
   // The sheet always exists here (ensurePlanBlocks adds one on load).
   const bs = $derived(plan.balance_sheet as Record<string, any>);
   const periods = $derived(visiblePeriods(bs, today));
+  const currentCol = $derived(latestPeriod(bs, today));
   const autoRate = $derived(calculateMarginalTaxRate(plan));
   const taxRate = $derived(effectiveTaxRate(bs, autoRate));
   const k = $derived(kpis(bs, taxRate, today));
@@ -40,6 +41,7 @@
   const limit = $derived(periodLimit(bs));
 
   let addOpen = $state(false);
+  let editingPeriod: string | null = $state(null);
   let goalStatus: GoalStatus | null = $state(null);
   let cpiEdit: CpiTarget | null = $state(null);
   let countText = $state('');
@@ -290,7 +292,7 @@
   </div>
   <div class={['bs-table-container mb-4', isOverflowing && 'has-proxy-top']} bind:this={containerEl} onscroll={onContainerScroll}>
     <BsTable bind:bs={() => plan.balance_sheet as Record<string, any>, (v) => (plan.balance_sheet = v)} {periods} {taxRate} {autoRate} hasOverride={hasRateOverride(bs)} cpi={cpiSeries}
-      {duplicateKeys} {onRemovePeriod} onShowGoal={(s) => (goalStatus = s)} onEditTarget={(t) => (cpiEdit = t)}
+      {duplicateKeys} onEditPeriod={(p) => (editingPeriod = p)} {onRemovePeriod} onShowGoal={(s) => (goalStatus = s)} onEditTarget={(t) => (cpiEdit = t)}
       onOverrideRate={(v) => (bs.marginal_tax_rate_override = v)} {onAddGoal} {onAddProperty} {onAddDebt} />
   </div>
 
@@ -311,6 +313,9 @@
 <TabFooter back={{ label: 'Back: Social Security & Income Streams', to: 'income' }}
   next={{ label: 'Next: Rebalance (optional)', to: 'rebalance' }} run {onSwitch} />
 
-<AddPeriodModal bind:open={addOpen} suggested={suggestNextPeriod(bs)} onConfirm={(d) => addPeriod(bs, d)} />
+<PeriodModal bind:open={addOpen} mode="add" initialDate={suggestNextPeriod(bs)} onConfirm={(d) => addPeriod(bs, d)} />
+<PeriodModal bind:open={() => editingPeriod !== null, (v) => !v && (editingPeriod = null)} mode="edit"
+  initialDate={editingPeriod ? normalizeEditableDate(editingPeriod) : ''}
+  onConfirm={(d) => (editingPeriod ? renamePeriod(bs, editingPeriod, d) : null)} />
 <GoalStatusModal bind:status={goalStatus} />
-<TargetCpiModal bind:edit={cpiEdit} cpi={cpiSeries} currentPeriod={bs.current_period} />
+<TargetCpiModal bind:edit={cpiEdit} cpi={cpiSeries} currentPeriod={currentCol} />

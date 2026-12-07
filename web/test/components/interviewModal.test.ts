@@ -2247,5 +2247,40 @@ describe('Stage 5 Guided Walkthrough Fixes (Emergency Fund & Savings Goals)', ()
     expect(review.container.textContent).not.toContain('Claiming at age 67');
     cleanup();
   });
+
+  it('Stage 5 reads and writes the latest-dated balance sheet column without orphaned today keys', async () => {
+    const editedCol = '2025-12-31';
+    const plan: Plan = {
+      is_married: false,
+      balance_sheet: {
+        periods: ['2024-12-31', editedCol],
+        current_period: '2024-12-31',
+        categories: {
+          emergency: {
+            title: 'Emergency Fund Accounts',
+            target_amount: 30000,
+            accounts: [{ id: 'emg_1', name: 'Marcus HYSA', type: 'cash', include_in_retirement: false, values: { '2024-12-31': 10000, [editedCol]: 18000 } }],
+          },
+        },
+      },
+    };
+    const wizard = new InterviewState(plan);
+    expect(wizard.optedInStage5).toBe(true);
+    wizard.goTo('nw_emergency');
+
+    const r = render(Stage5NetWorth, { wizard, plan });
+    const balInput = r.container.querySelector('#int_em_bal') as HTMLInputElement;
+    expect(balInput.value).toBe('18,000');
+
+    await fireEvent.input(balInput, { target: { value: '22000' } });
+    const nextBtn = Array.from(r.container.querySelectorAll('button')).find((b) => b.textContent?.includes('Next'));
+    await fireEvent.click(nextBtn!);
+    flushSync();
+
+    const vals = (plan.balance_sheet as any).categories.emergency.accounts[0].values;
+    expect(vals[editedCol]).toBe(22000);
+    expect(Object.keys(vals)).toEqual(['2024-12-31', editedCol]);
+    cleanup();
+  });
 });
 

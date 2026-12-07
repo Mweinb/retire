@@ -1,4 +1,5 @@
 // Reactive state and navigation for the guided retirement interview modal.
+import { latestPeriod } from '../../../plan/bsView';
 import type { Plan } from '../../../plan/types';
 
 export interface QuestionMeta {
@@ -72,7 +73,7 @@ export class InterviewState {
   constructor(plan?: Plan) {
     if (plan?.balance_sheet) {
       const bs = plan.balance_sheet as any;
-      const period = bs.current_period || (Array.isArray(bs.periods) ? bs.periods[bs.periods.length - 1] : undefined);
+      const period = latestPeriod(bs, '');
       const emgTarget = parseFloat(bs.categories?.emergency?.target_amount ?? bs.emergency_goal_amount ?? 0);
       const emgAccounts = bs.categories?.emergency?.accounts ?? [];
       const emgBal = emgAccounts.reduce(

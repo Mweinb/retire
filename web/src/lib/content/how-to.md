@@ -191,7 +191,7 @@ When working directly with the page tabs, you can toggle between two view modes:
 
 #### Tab 5: Personal Balance Sheet (Optional – Advanced Mode)
 
-- **Historical Net Worth Tracker:** The Personal Balance Sheet is **not** a future projection. It tracks your **past and present** financial history across recorded calendar dates (snapshots at quarter-ends, year-ends, or specific dates you record).
+- **Historical Net Worth Tracker:** The Personal Balance Sheet is **not** a future projection. It tracks your **past and present** financial history across recorded calendar dates (snapshots at quarter-ends, year-ends, or specific dates you record). Click any column header date to edit it or remove any column when more than one exists; the latest-dated column is automatically treated as your **Current** snapshot.
 - **Accounts Not Held for Retirement ("Other Accounts"):**
   - Use the **Other Accounts** category to track assets that are not intended to fund retirement living expenses and are not dedicated to specific savings goals (such as non-retirement brokerages or personal trust funds).
   - These accounts are included in your Gross and Liquid Net Worth, but are **excluded from retirement assets** modeled in the simulation engine.
@@ -203,7 +203,7 @@ When working directly with the page tabs, you can toggle between two view modes:
   - **Home Equity & Total Debts.**
 - **Savings Goals (Sinking Funds) & Emergency Funds:**
   - Create dedicated goals (Emergency Reserve, Vacation Fund, New Vehicle), assign target dollar amounts, and link multiple accounts to each goal.
-  - **CPI-U Auto-Inflation:** Toggle whether your target amount automatically adjusts over time based on historical U.S. Consumer Price Index (CPI-U) data.
+  - **CPI-U Auto-Inflation:** Toggle whether your target amount automatically adjusts to the date of the latest-dated balance sheet column (or the latest available prior index) based on historical U.S. Consumer Price Index (CPI-U) data.
   - **Goal Funding Status Modal:** Click on any goal or target amount to inspect funding percentage, dollar shortage/surplus, and an itemized breakdown of contributing accounts.
 
 #### Tab 6: Portfolio Rebalance (Optional – Advanced Mode)

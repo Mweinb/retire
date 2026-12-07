@@ -2,7 +2,7 @@
 // from the balance sheet's latest column, the default selection and allocations,
 // target corridors, drift per asset class and the recommended trades. Rebalancing
 // is a planning aid only; the simulation never reads it.
-import { categoryAccounts, goalGroups } from './bsView';
+import { categoryAccounts, goalGroups, latestPeriod } from './bsView';
 import type { Obj } from './pyutil';
 import type { AssetClass, Rebalancing } from './types';
 
@@ -37,9 +37,8 @@ const CATEGORIES: [string, string, boolean][] = [
 
 /** Every balance-sheet account with its balance in the latest column (getLatestBsAccounts). */
 export function latestSheetAccounts(bs: Obj | undefined, today: string): { latestPeriod: string; accounts: RebAccount[] } {
-  const periods: string[] = Array.isArray(bs?.periods) ? bs!.periods : [];
-  const latestPeriod = periods.length ? periods[periods.length - 1] : today;
-  const valueOf = (a: Obj) => (a.values && a.values[latestPeriod] !== undefined ? toNumber(a.values[latestPeriod]) : 0);
+  const latest = Array.isArray(bs?.periods) && bs.periods.length ? latestPeriod(bs, today) : today;
+  const valueOf = (a: Obj) => (a.values && a.values[latest] !== undefined ? toNumber(a.values[latest]) : 0);
   const accounts: RebAccount[] = [];
   for (const [key, title, investment] of CATEGORIES) {
     if (!bs?.categories?.[key]) continue;
@@ -74,7 +73,7 @@ export function latestSheetAccounts(bs: Obj | undefined, today: string): { lates
       });
     });
   }
-  return { latestPeriod, accounts };
+  return { latestPeriod: latest, accounts };
 }
 
 /**

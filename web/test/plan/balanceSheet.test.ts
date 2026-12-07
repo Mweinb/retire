@@ -516,4 +516,17 @@ describe('BalanceSheetTests', () => {
       employer_contrib_is_roth: true,
     });
   });
+
+  it('sorts periods and syncs non-null current_period to the latest column on parseBalanceSheet', () => {
+    const bs: any = buildDefaultBalanceSheet([{ id: 'a1', name: '401k', type: 'pretax', balance: 100000 }], 2026, null, '2025-12-31');
+    bs.periods = ['2026-06-30', '2025-12-31'];
+    bs.current_period = '2025-12-31';
+    bs.categories.pretax.accounts[0].values = { '2025-12-31': 100000, '2026-06-30': 130000 };
+
+    const parsed = parseBalanceSheet(bs, null, '2026-07-01');
+    expect(parsed.periods).toEqual(['2025-12-31', '2026-06-30']);
+    expect(parsed.current_period).toBe('2026-06-30');
+    const synced = syncBalanceSheetToAccounts(parsed);
+    expect(synced[0].balance).toBe(130000);
+  });
 });
