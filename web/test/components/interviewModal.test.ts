@@ -1955,7 +1955,7 @@ describe('Stage 5 Guided Walkthrough Fixes (Emergency Fund & Savings Goals)', ()
     cleanup();
 
     // Verify IncomeTab reflects this: #user_ss_future_entitled select has value 'false' ("No")
-    const incomeView = render(IncomeTab, { plan, mode: 'advanced', onSwitch: () => { } });
+    const incomeView = render(IncomeTab, { plan });
     const receivingSelect = incomeView.container.querySelector('#user_ss_receiving') as HTMLSelectElement;
     const futureSelect = incomeView.container.querySelector('#user_ss_future_entitled') as HTMLSelectElement;
 
@@ -2030,7 +2030,7 @@ describe('Stage 5 Guided Walkthrough Fixes (Emergency Fund & Savings Goals)', ()
     cleanup();
 
     // Verify IncomeTab reflects spouse as not entitled
-    const incomeView = render(IncomeTab, { plan, mode: 'advanced', onSwitch: () => { } });
+    const incomeView = render(IncomeTab, { plan });
     const spouseRecSelect = incomeView.container.querySelector('#spouse_ss_receiving') as HTMLSelectElement;
     const spouseFutSelect = incomeView.container.querySelector('#spouse_ss_future_entitled') as HTMLSelectElement;
 
