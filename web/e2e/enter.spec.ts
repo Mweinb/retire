@@ -3,7 +3,7 @@
 // and every control's edit survives leaving and coming back.
 import { type Page } from '@playwright/test';
 import { prepareEnterPlan } from '../src/lib/plan/commit';
-import { expect, leaveViaManage, openEnter, openTab, richPlan, savedPlan, seed, test } from './helpers';
+import { expect, importedPlan, leaveViaManage, openEnter, openTab, richPlan, savedPlan, seed, test } from './helpers';
 
 const TAB_IDS = ['demographics', 'assets', 'spending', 'income', 'balance-sheet', 'rebalance'];
 
@@ -408,5 +408,24 @@ test.describe('Enter page', () => {
     expect(saved.balance_sheet.periods).not.toContain(latestCol);
     expect(saved.balance_sheet.current_period).toBe('2097-06-30');
     expect(consoleErrors).toEqual([]);
+  });
+
+  test('the balance-sheet card wraps a wide table and its heading buttons stay on screen', async ({ page }) => {
+    await seed(page, importedPlan('Nov20plan.json'));
+    await openTab(page, 'balance-sheet');
+    for (const width of [1920, 1000, 700]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const x of [0, 100_000]) {
+        await expect.poll(() => page.evaluate((x) => {
+          document.documentElement.style.scrollBehavior = 'auto';
+          window.scrollTo(x, 0);
+          const vw = document.documentElement.clientWidth;
+          const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+          const card = rect('#balance-sheet > .card'), table = rect('#balance-sheet .bs-table');
+          const first = rect('#btnBsModeDetailed'), last = rect('#btnBsRebalanceLink');
+          return table.right <= card.right && first.left >= 0 && last.right <= vw;
+        }, x), `width ${width}, scrollX ${x}`).toBe(true);
+      }
+    }
   });
 });

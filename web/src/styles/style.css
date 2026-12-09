@@ -1598,7 +1598,6 @@ tbody tr:hover {
 .bs-deferred-tax-row {
   background-color: #fffbeb !important;
   color: #92400e;
-  font-size: 0.85rem;
   border-bottom: 1px dashed #fcd34d;
 }
 
@@ -2071,6 +2070,24 @@ tbody tr:hover {
    ========================================================================== */
 #balance-sheet .bs-table-container {
   overflow: visible !important;
+}
+
+/* With the table unclipped, a wide table would spill past the card's right edge.
+   The card grows to wrap it (never narrower than the pane), and the page scrolls
+   sideways. The sections above and below the table keep the normal card width (the
+   pane, measured by BalanceSheetTab, minus the card's padding and border) and follow
+   sideways scrolling, so the heading buttons and chart stay on screen. */
+@media screen {
+  #balance-sheet > .card {
+    width: fit-content;
+    min-width: 100%;
+  }
+
+  #balance-sheet .bs-pinned {
+    width: calc(var(--bsheet-pane-w, 100%) - 3rem - 2px);
+    position: sticky;
+    left: 0.75rem;
+  }
 }
 
 #balance-sheet .bs-scroll-proxy {

@@ -201,7 +201,7 @@
   {@render subtotalRow(`subtotal_row_${key}`, SUBTOTAL_LABELS[key] ?? `Subtotal ${categoryTitle(bs, key)}`, totals.map((t) => t.byCategory[key]))}
   {#if key === 'pretax'}
     <tr class="bs-deferred-tax-row" id="deferred_tax_row">
-      <td class="bs-sticky-col ps-4 small">
+      <td class="bs-sticky-col ps-4">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-1">
           <span>Est Deferred Income Tax</span>
           <div class="d-inline-flex align-items-center" title="Combined Federal + State marginal tax rate. Edit to override, or clear to reset to automatic calculation.">
@@ -220,7 +220,7 @@
         </div>
       </td>
       <td class="bs-inst-col small text-muted">Fed + State</td>
-      {#each totals as t, i (i)}<td class="text-end text-danger small">({money(t.deferredTax)})</td>{/each}
+      {#each totals as t, i (i)}<td class="text-end text-danger">({money(t.deferredTax)})</td>{/each}
       <td class="text-center"></td>
       <td colspan="2"></td>
     </tr>

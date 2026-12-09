@@ -103,6 +103,18 @@
   let containerEl: HTMLDivElement | null = $state(null);
   let isOverflowing = $state(false);
   let tableScrollWidth = $state(0);
+
+  // The tab pane's width: the card's normal width before a wide table makes it grow.
+  // Everything but the table keeps that width (style.css .bs-pinned).
+  let paneWidth = $state(0);
+  let sizer: HTMLDivElement | undefined = $state();
+  $effect(() => {
+    if (!sizer || typeof ResizeObserver === 'undefined') return;
+    const el = sizer;
+    const ro = new ResizeObserver(() => (paneWidth = el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
   let isSyncing = false;
 
   function syncScroll(from: HTMLElement, to: HTMLElement) {
@@ -177,7 +189,11 @@
   {/if}
 {/snippet}
 
-<div class="card p-4 mb-4">
+<!-- Zero-height sizer measuring the pane, so the sections around the table can keep the
+     normal card width and stay on screen when the card grows to fit the table (style.css). -->
+<div class="bs-sizer" bind:this={sizer}></div>
+<div class="card p-4 mb-4" style:--bsheet-pane-w={paneWidth ? `${paneWidth}px` : undefined}>
+  <div class="bs-pinned">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
     <div>
       <h3 class="mb-1 text-primary">Personal Balance Sheet</h3>
@@ -278,6 +294,7 @@
       </div>
     </div>
   {/if}
+  </div>
 
   <div
     class={['bs-scroll-proxy', isOverflowing && 'is-active']}
@@ -296,7 +313,7 @@
       onOverrideRate={(v) => (bs.marginal_tax_rate_override = v)} {onAddGoal} {onAddProperty} {onAddDebt} />
   </div>
 
-  <div class="card border-0 bg-light p-3 rounded-3 mb-2">
+  <div class="card border-0 bg-light p-3 rounded-3 mb-2 bs-pinned">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
       <h5 class="fw-bold text-dark mb-0">Net Worth & Asset History</h5>
       <div class="btn-group btn-group-sm" role="group" id="bsChartMetricToggle">
