@@ -4,7 +4,7 @@ import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatMoney, formatPercent } from '../../src/lib/app/format';
 import { UiPrefs } from '../../src/lib/app/ui.svelte';
-import { cardAccount, personLabels, volatilityChoice } from '../../src/lib/plan/accountCard';
+import { cardAccount, personLabels, supportsEmployerContrib, volatilityChoice } from '../../src/lib/plan/accountCard';
 import { prepareEnterPlan } from '../../src/lib/plan/commit';
 import { memoryStorage, PlanStore } from '../../src/lib/plan/store.svelte';
 import type { Account, Plan } from '../../src/lib/plan/types';
@@ -57,10 +57,22 @@ describe('Accounts tab with saved plans', () => {
       const [balance, contrib] = card.querySelectorAll<HTMLInputElement>('.currency-input');
       expect(balance.value).toBe(formatMoney(view.balance as number, true));
       expect(contrib.value).toBe(formatMoney(view.contrib_amount as number, true));
-      expect(q<HTMLSelectElement>(card, '[id$="-freq"]').value).toBe(view.contrib_freq);
-      expect(q(card, '.acc-contrib-adjust-inf-check').checked).toBe(!!view.contrib_adjust_inflation);
-      expect(q<HTMLSelectElement>(card, '.acc-end-age-type').value).toBe(view.contrib_end_age_type);
-      expect(q(card, '.acc-start-age-input').value).toBe(String(view.contrib_start_age));
+      // Contribution settings show only for a positive amount.
+      const showEmp = (Number(view.contrib_amount) || 0) > 0;
+      const showEr = supportsEmployerContrib(view.type) && (Number(view.employer_contrib_amount) || 0) > 0;
+      if (showEmp) expect(q<HTMLSelectElement>(card, '[id$="-freq"]').value).toBe(view.contrib_freq);
+      else expect(q(card, '[id$="-freq"]')).toBeNull();
+      if (showEr) expect(q<HTMLSelectElement>(card, '.acc-employer-freq').value).toBe(view.employer_contrib_freq);
+      else expect(q(card, '.acc-employer-freq')).toBeNull();
+      if (showEmp || showEr) {
+        expect(q(card, '.acc-contrib-adjust-inf-check').checked).toBe(!!view.contrib_adjust_inflation);
+        expect(q<HTMLSelectElement>(card, '.acc-end-age-type').value).toBe(view.contrib_end_age_type);
+        expect(q(card, '.acc-start-age-input').value).toBe(String(view.contrib_start_age));
+      } else {
+        expect(q(card, '.acc-contrib-adjust-inf-check')).toBeNull();
+        expect(q(card, '.acc-end-age-type')).toBeNull();
+        expect(q(card, '.acc-start-age-input')).toBeNull();
+      }
       expect(q(card, '[id$="-mean"]').value).toBe(formatPercent(view.return_mean as number));
       expect(q<HTMLSelectElement>(card, '.acc-volatility-select').value).toBe(volatilityChoice(view.return_std));
       expect(!!card.querySelector('.acc-taxable-treatment-group')).toBe(view.type === 'taxable');
@@ -149,6 +161,7 @@ describe('Accounts tab editing', () => {
     await fireEvent.click(document.getElementById('btnAddAccount')!);
     const i = store.plan.accounts!.length - 1;
     const card = () => cards()[i];
+    await type(q(card(), '[id$="-contrib"]'), '5000');
     expect(q(card(), '.age-helper-badge').textContent).toMatch(/Year 2026/);
 
     await fireEvent.change(q(card(), '.acc-owner-select'), { target: { value: 'spouse' } });
@@ -236,10 +249,89 @@ describe('Accounts tab editing', () => {
     await fireEvent.click(document.getElementById('btnAddAccount')!);
     const i = store.plan.accounts!.length - 1;
     const card = () => cards()[i];
+    await type(q(card(), '[id$="-contrib"]'), '5000');
     expect(card().textContent).not.toContain('One-time contributions occur at Contribution Start Age');
 
     await fireEvent.change(q(card(), 'select[id$="-freq"]'), { target: { value: 'one-time' } });
     expect(card().textContent).toContain('One-time contributions occur at Contribution Start Age (or at First Death if selected).');
+    stop();
+  });
+
+  it('hides contribution settings while the amounts are zero and shows them for a positive amount', async () => {
+    const { store, stop } = setup();
+    await openAccounts();
+    await fireEvent.click(document.getElementById('btnAddAccount')!);
+    const i = store.plan.accounts!.length - 1;
+    const card = () => cards()[i];
+    const empAmt = () => q(card(), '[id$="-contrib"]');
+    const erAmt = () => q(card(), '.acc-employer-contrib');
+    const shown = (sel: string) => !!card().querySelector(sel);
+    const settings = ['.acc-start-age-input', '.acc-end-age-type', '.acc-contrib-adjust-inf-check'];
+
+    // A new 401(k) has no contributions: only the amount boxes show.
+    expect(empAmt()).not.toBeNull();
+    expect(erAmt()).not.toBeNull();
+    expect(shown('select[id$="-freq"]')).toBe(false);
+    expect(shown('.acc-employer-freq')).toBe(false);
+    for (const sel of settings) expect(shown(sel)).toBe(false);
+
+    // A positive employee amount shows its frequency and the shared settings.
+    await type(empAmt(), '6000');
+    expect(shown('select[id$="-freq"]')).toBe(true);
+    expect(shown('.acc-employer-freq')).toBe(false);
+    for (const sel of settings) expect(shown(sel)).toBe(true);
+    await fireEvent.change(q(card(), 'select[id$="-freq"]'), { target: { value: 'monthly' } });
+    await fireEvent.change(q(card(), '.acc-end-age-type'), { target: { value: 'user_specified' } });
+    await type(q(card(), '.acc-start-age-input'), '40');
+
+    // Clearing the field to retype keeps everything in place until the field loses focus.
+    await fireEvent.focus(empAmt());
+    await fireEvent.input(empAmt(), { target: { value: '' } });
+    expect(store.plan.accounts![i].contrib_amount).toBe(0);
+    expect(shown('select[id$="-freq"]')).toBe(true);
+    for (const sel of settings) expect(shown(sel)).toBe(true);
+    await fireEvent.blur(empAmt());
+    expect(shown('select[id$="-freq"]')).toBe(false);
+    for (const sel of settings) expect(shown(sel)).toBe(false);
+
+    // The hidden values are kept and come back with a positive amount.
+    expect(store.plan.accounts![i]).toMatchObject({ contrib_freq: 'monthly', contrib_end_age_type: 'user_specified', contrib_start_age: 40 });
+    await type(empAmt(), '100');
+    expect(q<HTMLSelectElement>(card(), 'select[id$="-freq"]').value).toBe('monthly');
+    expect(q<HTMLSelectElement>(card(), '.acc-end-age-type').value).toBe('user_specified');
+    expect(q(card(), '.acc-start-age-input').value).toBe('40');
+    stop();
+  });
+
+  it('shows the employer settings only for a positive employer amount', async () => {
+    const { store, stop } = setup();
+    await openAccounts();
+    await fireEvent.click(document.getElementById('btnAddAccount')!);
+    const i = store.plan.accounts!.length - 1;
+    const card = () => cards()[i];
+    const shown = (sel: string) => !!card().querySelector(sel);
+    await fireEvent.change(q(card(), '.acc-type-select'), { target: { value: 'roth' } });
+    expect(shown('.acc-employer-freq')).toBe(false);
+    expect(shown('.acc-employer-is-roth')).toBe(false);
+    expect(shown('.acc-start-age-input')).toBe(false);
+
+    // Employer-only contributions show the employer settings and the shared ones, not the employee frequency.
+    await type(q(card(), '.acc-employer-contrib'), '3000');
+    expect(shown('.acc-employer-freq')).toBe(true);
+    expect(shown('.acc-employer-is-roth')).toBe(true);
+    expect(shown('.acc-start-age-input')).toBe(true);
+    expect(shown('select[id$="-freq"]')).toBe(false);
+
+    // A one-time frequency explains its timing only while that stream is shown.
+    await fireEvent.change(q(card(), '.acc-employer-freq'), { target: { value: 'one-time' } });
+    expect(card().textContent).toContain('One-time contributions occur at Contribution Start Age');
+    await type(q(card(), '[id$="-contrib"]'), '6000');
+    await type(q(card(), '.acc-employer-contrib'), '0');
+    expect(shown('.acc-employer-freq')).toBe(false);
+    expect(shown('.acc-employer-is-roth')).toBe(false);
+    expect(shown('.acc-start-age-input')).toBe(true);
+    expect(card().textContent).not.toContain('One-time contributions occur at Contribution Start Age');
+    expect(store.plan.accounts![i].employer_contrib_freq).toBe('one-time');
     stop();
   });
 

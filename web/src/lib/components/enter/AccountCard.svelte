@@ -80,6 +80,15 @@
   const [getSpouseTable, setSpouseTable] = field('spouse_table');
 
   const inherited = $derived(isInheritedType(view.type));
+
+  // Contribution settings show only for a positive amount. While an amount box has focus,
+  // fields that were showing stay put, so clearing it to retype a number doesn't collapse them;
+  // they hide on blur if the amount is left at 0.
+  let holdEmp = $state(false);
+  let holdEr = $state(false);
+  const showEmp = $derived((Number(view.contrib_amount) || 0) > 0 || holdEmp);
+  const showEr = $derived(supportsEmployerContrib(view.type) && ((Number(view.employer_contrib_amount) || 0) > 0 || holdEr));
+  const anyContrib = $derived(showEmp || showEr);
   const deathYearVal = $derived(Number(view.death_year) || people.currentYear);
   const yearsElapsed = $derived(Math.max(0, people.currentYear - deathYearVal));
   const remainingYearsText = $derived.by(() => {
@@ -177,8 +186,10 @@
           <label class="form-label small fw-bold mb-1" for="{uid}-contrib">
             {employerEligible ? 'Future Employee Contributions' : 'Future Contributions'}
           </label>
-          <MoneyInput id="{uid}-contrib" class="form-control currency-input" dollarSign bind:value={getContrib, setContrib} />
+          <MoneyInput id="{uid}-contrib" class="form-control currency-input" dollarSign bind:value={getContrib, setContrib}
+            onfocus={() => (holdEmp = showEmp)} onblur={() => (holdEmp = false)} />
         </div>
+        {#if showEmp}
         <div class="col-5">
           <label class="form-label small fw-bold mb-1" for="{uid}-freq">Frequency</label>
           <select class="form-select form-select-sm" id="{uid}-freq" bind:value={getFreq, setFreq}>
@@ -187,14 +198,17 @@
             <option value="one-time">One-Time</option>
           </select>
         </div>
+        {/if}
       </div>
 
       {#if employerEligible}
         <div class="row g-2 mb-3">
           <div class="col-7">
             <label class="form-label small fw-bold mb-1" for="{uid}-employer-contrib">Future Employer Contributions</label>
-            <MoneyInput id="{uid}-employer-contrib" class="form-control currency-input acc-employer-contrib" dollarSign bind:value={getEmpContrib, setEmpContrib} />
+            <MoneyInput id="{uid}-employer-contrib" class="form-control currency-input acc-employer-contrib" dollarSign bind:value={getEmpContrib, setEmpContrib}
+              onfocus={() => (holdEr = showEr)} onblur={() => (holdEr = false)} />
           </div>
+          {#if showEr}
           <div class="col-5">
             <label class="form-label small fw-bold mb-1" for="{uid}-employer-frequency">Frequency</label>
             <select class="form-select form-select-sm acc-employer-freq" id="{uid}-employer-frequency" bind:value={getEmpFreq, setEmpFreq}>
@@ -203,9 +217,10 @@
               <option value="one-time">One-Time</option>
             </select>
           </div>
+          {/if}
         </div>
 
-        {#if view.type === 'roth'}
+        {#if showEr && view.type === 'roth'}
           <div class="form-check form-switch mb-3 ps-5 acc-employer-roth-group">
             <input class="form-check-input acc-employer-is-roth" type="checkbox" id="{uid}-employer-is-roth" bind:checked={getEmpIsRoth, setEmpIsRoth} />
             <label class="form-check-label small fw-semibold d-inline-flex align-items-center" for="{uid}-employer-is-roth">
@@ -219,6 +234,7 @@
         {/if}
       {/if}
 
+      {#if anyContrib}
       <div class="row g-2 mb-3 align-items-start">
         <div class="col-6">
           <label class="form-label small fw-bold mb-1 acc-start-age-label" for="{uid}-start">{ownerName}Contribution Start Age</label>
@@ -247,7 +263,7 @@
           {/if}
         </div>
       </div>
-      {#if view.contrib_freq === 'one-time' || (employerEligible && view.employer_contrib_freq === 'one-time')}
+      {#if (showEmp && view.contrib_freq === 'one-time') || (showEr && view.employer_contrib_freq === 'one-time')}
         <div class="small text-muted fst-italic mb-3">
           One-time contributions occur at Contribution Start Age (or at First Death if selected).
         </div>
@@ -257,6 +273,7 @@
         <input class="form-check-input acc-contrib-adjust-inf-check" type="checkbox" id="{uid}-inf" bind:checked={getAdjInf, setAdjInf} />
         <label class="form-check-label small font-weight-bold" for="{uid}-inf">Adjust Contributions for Inflation</label>
       </div>
+      {/if}
     {:else}
       <div class="alert alert-secondary py-2 px-3 small mb-3 d-flex align-items-center">
         <i class="fa-solid fa-circle-info me-2 text-primary"></i>

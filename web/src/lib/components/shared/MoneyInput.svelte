@@ -11,9 +11,10 @@
     class?: string;
     invalid?: boolean;
     placeholder?: string;
+    onfocus?: () => void;
     onblur?: () => void;
   }
-  let { value = $bindable(), id, dollarSign = false, class: cls = 'form-control', invalid = false, placeholder, onblur }: Props = $props();
+  let { value = $bindable(), id, dollarSign = false, class: cls = 'form-control', invalid = false, placeholder, onfocus, onblur }: Props = $props();
 
   let focused = $state(false);
   let text = $state('');
@@ -28,6 +29,7 @@
   function handleFocus(e: FocusEvent) {
     focused = true;
     hasJustFocused = true;
+    onfocus?.();
     const target = e.currentTarget as HTMLInputElement;
     target.select?.();
     setTimeout(() => {
