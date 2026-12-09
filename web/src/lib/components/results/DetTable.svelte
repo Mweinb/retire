@@ -27,6 +27,16 @@
   const items = (o: Record<string, number> | null | undefined) => Object.entries(o ?? {});
   const signCls = (v: number) => (v < 0 ? 'text-danger' : 'text-success');
   const prefix = $derived(kind === 'projection' ? 'proj' : 'cf');
+  // The tab pane's width: the card's normal width before a wide table makes it grow.
+  let paneWidth = $state(0);
+  let sizer: HTMLDivElement | undefined = $state();
+  $effect(() => {
+    if (!sizer || typeof ResizeObserver === 'undefined') return;
+    const el = sizer;
+    const ro = new ResizeObserver(() => (paneWidth = el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
 </script>
 
 {#snippet amount(v: number, t: number, cls = '')}
@@ -143,8 +153,11 @@
   </button>
 {/snippet}
 
-<div class="card p-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
+<!-- Zero-height sizer measuring the pane, so the title row (and its dollar toggle) can
+     keep the normal card width and stay on screen when the card grows (style.css). -->
+<div class="det-sizer" bind:this={sizer}></div>
+<div class="card p-4" style:--det-pane-w={paneWidth ? `${paneWidth}px` : undefined}>
+  <div class="det-table-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
       {#if kind === 'projection'}
         <h3 class="text-primary mb-1">Deterministic Account Projections</h3>
@@ -154,7 +167,7 @@
         <p class="text-secondary small mb-0">Shows the year-by-year cash inflow, outflow, and net withdrawals from the portfolio.</p>
       {/if}
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-nowrap align-items-center gap-2">
       <div class="btn-group" role="group" aria-label="Real/Nominal dollar toggle">
         <input type="radio" class="btn-check" name="{prefix}_dollar_mode" id="{prefix}_real" autocomplete="off" checked={mode === 'real'} onclick={() => onModeChange('real')}>
         <label class="btn btn-outline-secondary btn-sm" for="{prefix}_real">Real Dollars</label>

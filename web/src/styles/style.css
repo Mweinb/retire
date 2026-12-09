@@ -2021,6 +2021,27 @@ tbody tr:hover {
   overflow: visible !important;
 }
 
+/* With the table unclipped, a wide table would spill past the card's right edge.
+   Let the card grow to wrap it (never narrower than the page column); the page
+   then scrolls sideways, keeping the sticky header and frozen columns working. */
+@media screen {
+  #projection > .card:not(#scenarioComparisonBar),
+  #cashflow > .card:not(#scenarioComparisonBar) {
+    width: fit-content; /* not max-content, which would stop the headers wrapping */
+    min-width: 100%;
+  }
+
+  /* The title row keeps the card's normal width (the pane, measured by DetTable, minus
+     the card's padding and border) and follows sideways scrolling, so the Real/Nominal
+     toggle stays on screen when the card is wider than the window. */
+  #projection .det-table-header,
+  #cashflow .det-table-header {
+    width: calc(var(--det-pane-w, 100%) - 3rem - 2px);
+    position: sticky;
+    left: 0.75rem;
+  }
+}
+
 #projection .table-sticky-cols thead th,
 #cashflow .table-sticky-cols thead th {
   position: sticky !important;

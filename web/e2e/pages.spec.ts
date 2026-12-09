@@ -93,6 +93,25 @@ test('Enter -> Results: runs on the workers, re-runs, and caches', async ({ page
   const cfTh = await page.locator('#cashflow th').first().boundingBox();
   expect(cfTh?.y).toBeCloseTo(64, 0);
 
+  // In a narrow window the card grows to wrap the table, but the Real/Nominal toggle
+  // stays on screen, whether the page is scrolled sideways or not.
+  await page.setViewportSize({ width: 700, height: 1000 });
+  for (const [tab, prefix] of [['projection', 'proj'], ['cashflow', 'cf']]) {
+    await page.click(`#${tab}-tab`);
+    for (const x of [0, 100_000]) {
+      const edges = await page.evaluate(([prefix, x]) => {
+        window.scrollTo(x as number, 0);
+        const box = (id: string) => document.querySelector(`label[for="${prefix}_${id}"]`)!.getBoundingClientRect();
+        return { left: box('real').left, right: box('nominal').right, width: document.documentElement.clientWidth, scrolled: window.scrollX };
+      }, [prefix, x] as const);
+      if (x) expect(edges.scrolled).toBeGreaterThan(0);
+      expect(edges.left).toBeGreaterThanOrEqual(0);
+      expect(edges.right).toBeLessThanOrEqual(edges.width);
+    }
+  }
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+
   await page.click('#charts-tab');
   for (const id of ['spaghettiChartCanvas', 'trajectoryChartCanvas', 'assetBreakdownChartCanvas', 'incomeSpendingChartCanvas', 'taxLiabilityChartCanvas']) {
     await expect.poll(() => page.evaluate((i) => document.getElementById(i)!.getBoundingClientRect().height, id)).toBeGreaterThan(100);
