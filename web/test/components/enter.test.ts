@@ -165,7 +165,7 @@ describe('Enter page', () => {
     store.plan.user_life_insurance_amount = 50000;
     flushSync();
     const n = store.plan.accounts!.length;
-    await fireEvent.click(screen.getByText('Next: Accounts for Retirement'));
+    await fireEvent.click(byId('btnStickyNext')!);
     expect(store.plan.accounts!.length).toBe(n + 1);
     expect(byId('assets-tab')!.classList.contains('active')).toBe(true);
     stop();
@@ -213,6 +213,36 @@ describe('Enter page', () => {
     expect(popover?.textContent).toContain('Only include accounts earmarked to fund your retirement');
     expect(popover?.textContent).toContain('Balance Sheet');
     stop();
+  });
+
+  it('steps through the tabs with Back and Next in the floating bar', async () => {
+    const bar = () => document.querySelector('.sticky-health-bar')!;
+    const activeId = () => document.querySelector('#dataEntryTabsContent .tab-pane')!.id;
+    const nav = () => [byId('btnStickyBack')?.getAttribute('aria-label') ?? null, byId('btnStickyNext')?.getAttribute('aria-label') ?? null];
+    for (const [mode, order] of [
+      ['advanced', ['demographics', 'assets', 'spending', 'income', 'balance-sheet', 'rebalance']],
+      ['simple', ['demographics', 'assets', 'spending', 'income']],
+    ] as const) {
+      const store = new PlanStore(memoryStorage());
+      render(EnterPage, { plan: store.plan, mode, onModeChange: vi.fn(), onRun: vi.fn() });
+      // No per-tab footers: the only Run Simulation button is the floating bar's.
+      expect(document.querySelectorAll('button[type="submit"]').length).toBe(1);
+      expect(bar().contains(byId('btnStickyRun'))).toBe(true);
+      const names: Record<string, string> = {
+        demographics: 'Demographics & Plan Details', assets: 'Accounts for Retirement', spending: 'Spending',
+        income: 'Social Security & Income Streams', 'balance-sheet': 'Balance Sheet (optional)', rebalance: 'Rebalance (optional)',
+      };
+      const name = (id: string) => names[id];
+      for (let i = 0; i < order.length; i++) {
+        expect(activeId()).toBe(order[i]);
+        expect(nav()).toEqual([i > 0 ? `Back: ${name(order[i - 1])}` : null, i < order.length - 1 ? `Next: ${name(order[i + 1])}` : null]);
+        expect(document.querySelectorAll('button[type="submit"]').length).toBe(1);
+        if (i < order.length - 1) await fireEvent.click(byId('btnStickyNext')!);
+      }
+      for (let i = order.length - 1; i > 0; i--) await fireEvent.click(byId('btnStickyBack')!);
+      expect(activeId()).toBe('demographics');
+      cleanup();
+    }
   });
 
   it('opens requested initialTab such as balance-sheet and rebalance', async () => {

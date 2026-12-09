@@ -16,7 +16,6 @@
   import BsTable from './BsTable.svelte';
   import GoalStatusModal from './GoalStatusModal.svelte';
   import PeriodModal from './PeriodModal.svelte';
-  import TabFooter from './TabFooter.svelte';
   import TargetCpiModal, { type CpiTarget } from './TargetCpiModal.svelte';
 
   interface Props {
@@ -326,9 +325,6 @@
     <BsChart {series} {metric} />
   </div>
 </div>
-
-<TabFooter back={{ label: 'Back: Social Security & Income Streams', to: 'income' }}
-  next={{ label: 'Next: Rebalance (optional)', to: 'rebalance' }} run {onSwitch} />
 
 <PeriodModal bind:open={addOpen} mode="add" initialDate={suggestNextPeriod(bs)} onConfirm={(d) => addPeriod(bs, d)} />
 <PeriodModal bind:open={() => editingPeriod !== null, (v) => !v && (editingPeriod = null)} mode="edit"

@@ -12,9 +12,8 @@
 
   interface Props {
     plan: Plan;
-    onNext: () => void;
   }
-  let { plan = $bindable(), onNext }: Props = $props();
+  let { plan = $bindable() }: Props = $props();
 
   const married = $derived(!!plan.is_married);
   let lastPeople = untrack(() => personLabels(plan));
@@ -539,9 +538,5 @@
       <label for="inflation_rate" class="form-label">Inflation Rate %</label>
       <PercentInput id="inflation_rate" class="form-control percent-input" bind:value={plan.inflation_rate} emptyValue={2.5} />
     </div>
-  </div>
-
-  <div class="text-center mt-4">
-    <button type="button" class="btn btn-secondary me-2" onclick={onNext}>Next: Accounts for Retirement</button>
   </div>
 </div>

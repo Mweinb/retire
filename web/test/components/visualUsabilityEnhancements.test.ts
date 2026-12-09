@@ -328,7 +328,6 @@ describe('Part 6: Household Identity Badges & Accents in Demographics & Account 
 
     const { container } = render(DemographicsTab, {
       plan,
-      onNext: vi.fn(),
     });
 
     // Primary planner card

@@ -2,7 +2,6 @@
      sheet's latest column; settings live in the plan's rebalancing block. -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { TabId } from '../../app/badges';
   import { formatMoney } from '../../app/format';
   import { periodLabel } from '../../plan/bsView';
   import { buildDefaultRebalancing } from '../../plan/defaults';
@@ -20,14 +19,12 @@
   import MoneyInput from '../shared/MoneyInput.svelte';
   import AddAssetClassModal from './AddAssetClassModal.svelte';
   import RebChart from './RebChart.svelte';
-  import TabFooter from './TabFooter.svelte';
 
   interface Props {
     plan: Plan;
-    onSwitch: (to: TabId) => void;
     today?: string;
   }
-  let { plan = $bindable(), onSwitch, today = todayIso() }: Props = $props();
+  let { plan = $bindable(), today = todayIso() }: Props = $props();
 
   const reb = $derived((plan.rebalancing ?? buildDefaultRebalancing()) as Rebalancing);
   const sheet = $derived(latestSheetAccounts(plan.balance_sheet as Obj, today));
@@ -482,7 +479,5 @@
     </div>
   </div>
 </div>
-
-<TabFooter back={{ label: 'Back: Balance Sheet', to: 'balance-sheet' }} run {onSwitch} />
 
 <AddAssetClassModal bind:open={addOpen} color={nextColor(reb)} onAdd={(n, t, c) => addAssetClass(reb, n, t, c)} />

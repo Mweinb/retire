@@ -1,21 +1,16 @@
 <!-- Tab 4: Social Security & Income Streams (enter.html #income). -->
 <script lang="ts">
-  import type { TabId } from '../../app/badges';
   import { spendingStartText } from '../../app/spendingStartText';
-  import type { PlannerMode } from '../../app/ui.svelte';
   import { personLabels } from '../../plan/accountCard';
   import { newIncomeSource, type SsPersonView, ssView } from '../../plan/scheduleRows';
   import type { Plan, SocialSecurity } from '../../plan/types';
   import MoneyInput from '../shared/MoneyInput.svelte';
   import IncomeCard from './IncomeCard.svelte';
-  import TabFooter from './TabFooter.svelte';
 
   interface Props {
     plan: Plan;
-    mode: PlannerMode;
-    onSwitch: (to: TabId) => void;
   }
-  let { plan = $bindable(), mode, onSwitch }: Props = $props();
+  let { plan = $bindable() }: Props = $props();
 
   const people = $derived(personLabels(plan));
 
@@ -115,6 +110,3 @@
     </button>
   </div>
 </div>
-
-<TabFooter back={{ label: 'Back', to: 'spending' }}
-  next={mode === 'advanced' ? { label: 'Next: Balance Sheet (optional)', to: 'balance-sheet' } : undefined} run {onSwitch} />

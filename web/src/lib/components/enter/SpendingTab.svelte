@@ -2,19 +2,16 @@
      items and other taxes. -->
 <script lang="ts">
   import { ageOptions } from '../../app/ageOptions';
-  import type { TabId } from '../../app/badges';
   import { personLabels, yearAtAge } from '../../plan/accountCard';
   import { CHOICES, isSpecified, newOtherTax, newSpendingItem, pick, spendingItemView } from '../../plan/scheduleRows';
   import type { AdditionalSpendingItem, Plan } from '../../plan/types';
   import MoneyInput from '../shared/MoneyInput.svelte';
   import OtherTaxCard from './OtherTaxCard.svelte';
-  import TabFooter from './TabFooter.svelte';
 
   interface Props {
     plan: Plan;
-    onSwitch: (to: TabId) => void;
   }
-  let { plan = $bindable(), onSwitch }: Props = $props();
+  let { plan = $bindable() }: Props = $props();
 
   const people = $derived(personLabels(plan));
   const married = $derived(people.isMarried);
@@ -182,5 +179,3 @@
     </button>
   </div>
 </div>
-
-<TabFooter back={{ label: 'Back', to: 'assets' }} next={{ label: 'Next: Social Security & Income Streams', to: 'income' }} {onSwitch} />

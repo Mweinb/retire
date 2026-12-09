@@ -94,6 +94,10 @@
 
   const visibleTabs = $derived(TABS.filter((t) => mode === 'advanced' || !t.advanced));
   const activeTab = $derived(TABS.find((t) => t.id === active) ?? TABS[0]);
+  // Back / Next in the floating bar step through the tabs shown in this mode.
+  const activeIndex = $derived(visibleTabs.findIndex((t) => t.id === active));
+  const prevTab = $derived(activeIndex > 0 ? visibleTabs[activeIndex - 1] : undefined);
+  const nextTab = $derived(activeIndex >= 0 ? visibleTabs[activeIndex + 1] : undefined);
   const badges = $derived(tabBadges(plan));
   const duplicates = $derived.by(() => {
     const names = [...duplicateAccountNames(plan.accounts), ...duplicateSheetNames(plan.balance_sheet as Record<string, unknown>)];
@@ -229,23 +233,23 @@
     <div class="tab-content" id="dataEntryTabsContent">
       <div class="tab-pane fade show active" id={active} role="tabpanel" aria-labelledby="{active}-tab">
         {#if active === 'demographics'}
-          <DemographicsTab bind:plan onNext={() => switchTab('assets')} />
+          <DemographicsTab bind:plan />
         {:else if active === 'assets'}
-          <AccountsTab bind:plan onSwitch={switchTab} />
+          <AccountsTab bind:plan />
         {:else if active === 'spending'}
-          <SpendingTab bind:plan onSwitch={switchTab} />
+          <SpendingTab bind:plan />
         {:else if active === 'income'}
-          <IncomeTab bind:plan {mode} onSwitch={switchTab} />
+          <IncomeTab bind:plan />
         {:else if active === 'balance-sheet'}
           <BalanceSheetTab bind:plan onSwitch={switchTab} />
         {:else if active === 'rebalance'}
-          <RebalanceTab bind:plan onSwitch={switchTab} />
+          <RebalanceTab bind:plan />
         {/if}
       </div>
     </div>
 
-    <aside class="sticky-health-bar mt-4 px-3 py-2 rounded-top-3 border" aria-label="Plan Summary & Run Simulation">
-      <div class="d-flex justify-content-between align-items-center">
+    <aside class="sticky-health-bar mt-4 px-3 py-2 rounded-top-3 border" aria-label="Plan Summary, Tab Navigation & Run Simulation">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
         <!-- Metric Summary Chips -->
         <div class="d-flex align-items-center flex-wrap gap-2 gap-md-4 py-1">
           <div class="health-metric-chip">
@@ -267,8 +271,22 @@
           {/if}
         </div>
 
-        <!-- Run Simulation Action Button -->
-        <div class="d-flex align-items-center gap-2">
+        <!-- Back / Next through the tabs, then Run Simulation -->
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          {#if prevTab}
+            <button type="button" class="btn btn-outline-secondary py-2 d-flex align-items-center gap-2 text-nowrap" id="btnStickyBack"
+              title="Back: {prevTab.name}" aria-label="Back: {prevTab.name}" onclick={() => switchTab(prevTab.id)}>
+              <i class="fa-solid fa-chevron-left"></i>
+              <span class="d-none d-sm-inline">Back</span>
+            </button>
+          {/if}
+          {#if nextTab}
+            <button type="button" class="btn btn-outline-primary py-2 d-flex align-items-center gap-2 text-nowrap" id="btnStickyNext"
+              title="Next: {nextTab.name}" aria-label="Next: {nextTab.name}" onclick={() => switchTab(nextTab.id)}>
+              <span class="d-none d-sm-inline">Next</span>
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          {/if}
           <button
             type="submit"
             class="btn btn-success fw-bold px-3 py-2 shadow-sm d-flex align-items-center gap-2 text-nowrap"

@@ -4,15 +4,12 @@
   import type { Plan } from '../../plan/types';
   import AccountCard from './AccountCard.svelte';
   import TaxAssumptionsModal from './TaxAssumptionsModal.svelte';
-  import TabFooter from './TabFooter.svelte';
-  import type { TabId } from '../../app/badges';
   import HelpPopover from '../shared/HelpPopover.svelte';
 
   interface Props {
     plan: Plan;
-    onSwitch: (to: TabId) => void;
   }
-  let { plan = $bindable(), onSwitch }: Props = $props();
+  let { plan = $bindable() }: Props = $props();
 
   const people = $derived(personLabels(plan));
   const duplicates = $derived(duplicateAccountNames(plan.accounts));
@@ -76,7 +73,5 @@
     </button>
   </div>
 </div>
-
-<TabFooter back={{ label: 'Back', to: 'demographics' }} next={{ label: 'Next: Spending', to: 'spending' }} {onSwitch} />
 
 <TaxAssumptionsModal bind:open={assumptionsOpen} />
