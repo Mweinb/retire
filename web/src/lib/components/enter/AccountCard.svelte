@@ -106,7 +106,7 @@
   const passedRbd = $derived(view.type === 'inherited_pretax' && !!view.decedent_passed_rbd);
 
   const taxBucket = $derived.by(() => {
-    if (isRothType(view.type)) return { key: 'roth', label: 'Tax-Free Growth', icon: 'fa-gem' };
+    if (isRothType(view.type)) return { key: 'roth', label: 'Roth', icon: 'fa-gem' };
     if (isPretaxType(view.type)) return { key: 'pretax', label: 'Tax-Deferred', icon: 'fa-hourglass-half' };
     if (view.type === 'taxable') return { key: 'taxable', label: 'Taxable', icon: 'fa-coins' };
     if (view.type === 'hsa') return { key: 'hsa', label: 'Triple Tax-Advantaged', icon: 'fa-heart-pulse' };

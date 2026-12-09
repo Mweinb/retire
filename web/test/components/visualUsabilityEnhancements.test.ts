@@ -22,7 +22,7 @@ describe('Part 1: Account Tax Bucket Badges & Color Accents', () => {
   const people = personLabels(getDefaultData());
 
   const accountTypes: Array<{ type: Account['type']; expectedClass: string; expectedBadge: string; expectedIcon: string }> = [
-    { type: 'roth', expectedClass: 'account-card-roth', expectedBadge: 'Tax-Free Growth', expectedIcon: 'fa-gem' },
+    { type: 'roth', expectedClass: 'account-card-roth', expectedBadge: 'Roth', expectedIcon: 'fa-gem' },
     { type: 'pretax', expectedClass: 'account-card-pretax', expectedBadge: 'Tax-Deferred', expectedIcon: 'fa-hourglass-half' },
     { type: 'taxable', expectedClass: 'account-card-taxable', expectedBadge: 'Taxable', expectedIcon: 'fa-coins' },
     { type: 'hsa', expectedClass: 'account-card-hsa', expectedBadge: 'Triple Tax-Advantaged', expectedIcon: 'fa-heart-pulse' },
@@ -447,6 +447,6 @@ describe('Part 6: Household Identity Badges & Accents in Demographics & Account 
       onShowAssumptions: vi.fn(),
     });
     expect(rothContainer.querySelector('.account-card-roth.account-card-roth_ira')).not.toBeNull();
-    expect(rothContainer.querySelector('.badge-tax-roth')?.textContent).toContain('Tax-Free Growth');
+    expect(rothContainer.querySelector('.badge-tax-roth')?.textContent).toContain('Roth');
   });
 });
