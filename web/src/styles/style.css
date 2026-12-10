@@ -723,6 +723,10 @@ tbody tr:hover {
   text-decoration: underline;
 }
 
+.footer-sep {
+  margin: 0 0.75rem;
+}
+
 /* Modal Markdown Typography styling */
 .markdown-body h1,
 .markdown-body h2 {

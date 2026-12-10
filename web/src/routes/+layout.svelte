@@ -6,12 +6,14 @@
   import { resolve } from '$app/paths';
   import { uiPrefs } from '../lib/app/context';
   import InstructionsModal from '../lib/components/shared/InstructionsModal.svelte';
+  import FeedbackModal from '../lib/components/shared/FeedbackModal.svelte';
 
   let { children } = $props();
   const ui = uiPrefs();
 
   let navOpen = $state(false);
   let howToOpen = $state(false);
+  let feedbackOpen = $state(false);
 
   const links = [
     { href: resolve('/'), label: 'Enter Data', id: 'enterNav' },
@@ -71,6 +73,10 @@
 <footer class="footer">
   <a href="#howTo" id="howToLink" class="how-to-link"
     onclick={(e) => { e.preventDefault(); howToOpen = true; }}>How to Use this App</a>
+  <span class="footer-sep">|</span>
+  <a href="#feedback" id="feedbackLink" class="how-to-link"
+    onclick={(e) => { e.preventDefault(); feedbackOpen = true; }}>Leave Feedback</a>
 </footer>
 
 <InstructionsModal bind:open={howToOpen} />
+<FeedbackModal bind:open={feedbackOpen} currentPage={page.url.pathname} />

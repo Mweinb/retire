@@ -33,6 +33,32 @@ test('the how-to guide opens from the footer', async ({ page }) => {
   await expect(page.locator('.modal').first()).toContainText('Simulation Results Page');
 });
 
+test('the feedback link appears on every page and submits to Formspree', async ({ page }) => {
+  for (const path of ['/', '/results/', '/manage/']) {
+    await page.goto(path);
+    await expect(page.locator('#feedbackLink')).toBeVisible();
+  }
+
+  let submittedBody: Record<string, unknown> | null = null;
+  await page.route('https://formspree.io/f/mpprqvag', async (route) => {
+    submittedBody = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+  });
+
+  await page.click('#feedbackLink');
+  await expect(page.locator('#feedbackModal')).toBeVisible();
+  await page.fill('#feedback-email', 'tester@example.com');
+  await page.fill('#feedback-message', 'Works across every page');
+  await page.click('#feedbackModal button[type="submit"]');
+
+  await expect(page.locator('#feedbackModal')).toContainText('Thanks! Your feedback has been sent.');
+  expect(submittedBody).toEqual({
+    email: 'tester@example.com',
+    message: 'Works across every page',
+    page: '/manage/',
+  });
+});
+
 test('simple mode hides the advanced tabs', async ({ page }) => {
   await openEnter(page);
   await page.click('label[for="mode_simple"]');
