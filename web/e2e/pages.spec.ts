@@ -37,6 +37,9 @@ test('the feedback link appears on every page and submits to Formspree', async (
   for (const path of ['/', '/results/', '/manage/']) {
     await page.goto(path);
     await expect(page.locator('#feedbackLink')).toBeVisible();
+    await expect(page.locator('#copyrightNotice')).toHaveText(
+      '© 2026 Michael Weinberg and James Cox · Retirement Calculator v2.0',
+    );
   }
 
   let submittedBody: Record<string, unknown> | null = null;

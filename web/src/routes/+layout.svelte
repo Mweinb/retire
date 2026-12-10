@@ -76,6 +76,7 @@
   <span class="footer-sep">|</span>
   <a href="#feedback" id="feedbackLink" class="how-to-link"
     onclick={(e) => { e.preventDefault(); feedbackOpen = true; }}>Leave Feedback</a>
+  <p id="copyrightNotice" class="mb-0">&copy; 2026 Michael Weinberg and James Cox &middot; Retirement Calculator v2.0</p>
 </footer>
 
 <InstructionsModal bind:open={howToOpen} />
