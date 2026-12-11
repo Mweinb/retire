@@ -271,3 +271,21 @@ test('Results lists the errors of an invalid plan instead of running', async ({ 
   await page.goto('/results/');
   await expect(page.locator('#resultsPlanErrors')).toContainText('Your Present Age must be an integer between 18 and 120.');
 });
+
+test('GoatCounter script is included and tracks client-side route transitions', async ({ page }) => {
+  await page.goto('/');
+  const script = page.locator('script[data-goatcounter="https://cox-weinberg.goatcounter.com/count"]');
+  await expect(script).toHaveAttribute('src', 'https://gc.zgo.at/count.js');
+  await expect(script).toHaveAttribute('async', '');
+  // Initial load ('enter') is counted by count.js itself, not duplicated by afterNavigate.
+  expect(await page.evaluate(() => (window as any).__gcCalls)).toEqual([]);
+
+  await page.click('#manageDataNav');
+  await page.waitForURL('**/manage/');
+  await page.click('#viewResultsNav');
+  await page.waitForURL('**/results/');
+  expect(await page.evaluate(() => (window as any).__gcCalls)).toEqual([
+    { path: '/manage/' },
+    { path: '/results/' },
+  ]);
+});

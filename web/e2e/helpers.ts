@@ -106,6 +106,14 @@ export const test = base.extend<{ errors: string[] }>({
     page.on('console', (m) => {
       if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text());
     });
+    // Stub GoatCounter so offline/CI test runs never hit gc.zgo.at or emit network errors.
+    await page.route('https://gc.zgo.at/count.js', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: 'window.__gcCalls = window.__gcCalls || []; window.goatcounter = { count(v) { window.__gcCalls.push(v); } };',
+      }),
+    );
     await use(errors);
     expect(errors, 'JavaScript errors').toEqual([]);
   }, { auto: true }],

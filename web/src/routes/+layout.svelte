@@ -2,6 +2,7 @@
   import 'bootstrap/dist/css/bootstrap.min.css';
   import '@fortawesome/fontawesome-free/css/all.min.css';
   import '../styles/style.css';
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { uiPrefs } from '../lib/app/context';
@@ -23,6 +24,15 @@
 
   const trim = (p: string) => p.replace(/\/+$/, '');
   const isActive = (href: string) => trim(page.url.pathname) === trim(href);
+
+  // GoatCounter's async script counts the initial page load automatically;
+  // record subsequent client-side SvelteKit navigations manually.
+  afterNavigate((nav) => {
+    if (nav.type === 'enter') return;
+    window.goatcounter?.count?.({
+      path: location.pathname + location.search,
+    });
+  });
 </script>
 
 <nav class="navbar navbar-expand-lg navbar-light fixed-top" id="mainNav">
