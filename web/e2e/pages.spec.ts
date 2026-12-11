@@ -275,8 +275,11 @@ test('Results lists the errors of an invalid plan instead of running', async ({ 
 test('GoatCounter script is included and tracks client-side route transitions', async ({ page }) => {
   await page.goto('/');
   const script = page.locator('script[data-goatcounter="https://cox-weinberg.goatcounter.com/count"]');
-  await expect(script).toHaveAttribute('src', 'https://gc.zgo.at/count.js');
+  await expect(script).toHaveAttribute('src', 'https://gc.zgo.at/count.v5.js');
   await expect(script).toHaveAttribute('async', '');
+  // The real page pins the script with SRI (the test fixture strips it so the stub can load).
+  const html = await (await page.request.get('/')).text();
+  expect(html).toContain('crossorigin="anonymous" integrity="sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ"');
   // Initial load ('enter') is counted by count.js itself, not duplicated by afterNavigate.
   expect(await page.evaluate(() => (window as any).__gcCalls)).toEqual([]);
 

@@ -67,6 +67,7 @@ Use the green **Run Simulation** rocket button on the persistent **Plan Summary 
 - **One-Click Plan Adoption ("Adopt into Plan"):** In both Maximum Regular Retirement Spending and Earliest Retirement Age modes, an adoption card allows you to apply the solved value directly to your plan and switch back to Regular Simulation with a single click.
 - **Dual-Scenario Analysis:** In solved modes, the Deterministic Projection, Deterministic Cash Flow, and Charts tabs feature a **Scenario Comparison Bar** allowing you to toggle between the **Solved Scenario** and your **Original Baseline Plan**.
 - **Data Privacy & Storage:** All calculations run locally in your browser using fast background web workers; the site has no server, and your financial data never leaves your device. Use the **Save / Load / Clear Data** page to export your plan to a `.json` file for backup.
+- **Analytics:** This app uses GoatCounter, a privacy-friendly analytics service, to count page views and understand which pages are useful. It records the page path, the referring site, approximate country, browser and screen information, and a rotating identifier used to estimate unique visits. It is designed not to create a persistent profile of individuals and does not set advertising cookies. See the [GoatCounter privacy notice](https://www.goatcounter.com/help/privacy).
 
 ---
 

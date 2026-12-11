@@ -107,7 +107,17 @@ export const test = base.extend<{ errors: string[] }>({
       if (m.type() === 'error' && !m.text().includes('favicon')) errors.push(m.text());
     });
     // Stub GoatCounter so offline/CI test runs never hit gc.zgo.at or emit network errors.
-    await page.route('https://gc.zgo.at/count.js', (route) =>
+    // The stub can't match the script's SRI hash, so drop the integrity attribute from served pages.
+    await page.route('**/*', async (route) => {
+      if (route.request().resourceType() !== 'document') return route.fallback();
+      const response = await route.fetch();
+      const body = (await response.text()).replace(
+        /(<script[^>]*gc\.zgo\.at[^>]*?)\s+integrity="[^"]*"/,
+        '$1',
+      );
+      await route.fulfill({ response, body });
+    });
+    await page.route('https://gc.zgo.at/count.v5.js', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/javascript',
